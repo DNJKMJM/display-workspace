@@ -6,6 +6,11 @@ final class StatusItemController: NSObject {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private let displayStore: DisplayStore
+    private var screenObserver: NSObjectProtocol?
+    private var pendingReopen: Task<Void, Never>?
+
+    /// 解像度が変わってから、メニューバーのアイコンの位置が落ち着くまで待つ時間。
+    private static let reopenDelay: Duration = .milliseconds(600)
 
     init(displayStore: DisplayStore) {
         self.displayStore = displayStore
@@ -18,6 +23,16 @@ final class StatusItemController: NSObject {
         popover.contentViewController = NSHostingController(
             rootView: PanelView(store: displayStore)
         )
+
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.repositionPopover()
+            }
+        }
 
         if let button = statusItem.button {
             // モニターの手前に MacBook が重なった記号は macOS 15 以降にしか無い。
@@ -38,15 +53,34 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func togglePopover(_ sender: Any?) {
+        pendingReopen?.cancel()
         if popover.isShown {
             popover.performClose(sender)
             return
         }
-        guard let button = statusItem.button else { return }
         // 通知を取りこぼしていても、開くたびに最新の構成を見せる。
         displayStore.refresh()
+        showPopover()
+    }
+
+    private func showPopover() {
+        guard let button = statusItem.button else { return }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         // Dock に出ないアプリは前面に来ないので、パネルにキー入力が届くようにする。
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    /// 解像度の変更や抜き差しで画面の大きさが変わると、開いているパネルは古い位置に取り残され、
+    /// 画面の外にはみ出す。いったん閉じ、アイコンの位置が落ち着いてから開き直す。
+    private func repositionPopover() {
+        guard popover.isShown || pendingReopen != nil else { return }
+        popover.close()
+        pendingReopen?.cancel()
+        pendingReopen = Task { [weak self] in
+            try? await Task.sleep(for: Self.reopenDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.pendingReopen = nil
+            self.showPopover()
+        }
     }
 }
