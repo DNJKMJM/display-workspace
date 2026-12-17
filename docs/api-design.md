@@ -15,9 +15,10 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `DisplayProvider` | `Displays/` | macOS からディスプレイの一覧と表示モードを読み、解像度を切り替える。CoreGraphics と `NSScreen` に触るのはここだけ |
 | `ModeCandidate` / `ResolutionOption` | `Displays/` | 表示モード 1 つ分と、パネルで選べる解像度 1 つ分（値型） |
 | `ResolutionSelector` | `Displays/` | 表示モードの一覧から、選択欄に出す解像度を選ぶ計算と、規格の呼び名の表。macOS の API に触らない |
-| `DisplayStore` | `Displays/` | 一覧を保持して SwiftUI に見せる。構成変更の通知を受けて作り直す。解像度の切り替えの入口（`setResolution`）と、失敗したディスプレイの記録 |
-| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄 |
-| `PrivateAPI` | `PrivateAPI/` | 非公開 API の呼び出しをまとめる場所（ステップ 2 から中身が入る） |
+| `DisplayStore` | `Displays/` | 一覧を保持して SwiftUI に見せる。構成変更の通知を受けて作り直す。解像度の切り替えの入口（`setResolution`）、明るさの保持・設定（`brightness` / `setBrightness`）・パネルを開いている間の読み直し、失敗したディスプレイの記録 |
+| `Brightness` | `Displays/` | 明るさの値（0〜1）を範囲に収める・「75%」の形にする計算 |
+| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`BrightnessControl` が明るさのスライダー |
+| `PrivateAPI.DisplayServicesBrightness` | `PrivateAPI/` | 内蔵ディスプレイの明るさ。外には `canChange` / `brightness(of:)` / `setBrightness(_:of:)` の 3 つだけを見せる |
 
 ### 使っている macOS の API（公開）
 
@@ -36,7 +37,13 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 
 ### 使っている macOS の API（非公開）
 
-ステップ 2 の倍率変更までは無い（倍率変更は公開 API だけで作っている）。
+どれも起動後に名前で探して呼ぶ（`dlopen` / `dlsym`）。見つからない macOS では「使えない」として扱う。
+
+| 関数 | 所属 | 用途 | 動作を確かめた macOS |
+|---|---|---|---|
+| `DisplayServicesCanChangeBrightness(CGDirectDisplayID) -> Bool` | DisplayServices.framework（非公開） | そのディスプレイの明るさを変えられるか | 26.7 |
+| `DisplayServicesGetBrightness(CGDirectDisplayID, Float*) -> Int32` | 同上 | 今の明るさ（0〜1）。成功は 0 | 26.7 |
+| `DisplayServicesSetBrightness(CGDirectDisplayID, Float) -> Int32` | 同上 | 明るさの設定（0〜1）。成功は 0 | 26.7 |
 
 非公開 API を足すときの決まり:
 
