@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// メニューバーのアイコンと、クリックで開くパネル（ポップオーバー）を管理する。
-final class StatusItemController: NSObject {
+final class StatusItemController: NSObject, NSPopoverDelegate {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private let displayStore: DisplayStore
@@ -20,6 +20,7 @@ final class StatusItemController: NSObject {
 
         popover.behavior = .transient
         popover.animates = false
+        popover.delegate = self
         popover.contentViewController = NSHostingController(
             rootView: PanelView(store: displayStore)
         )
@@ -50,6 +51,14 @@ final class StatusItemController: NSObject {
             button.target = self
             button.action = #selector(togglePopover(_:))
         }
+    }
+
+    func popoverDidShow(_ notification: Notification) {
+        displayStore.startBrightnessPolling()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        displayStore.stopBrightnessPolling()
     }
 
     @objc private func togglePopover(_ sender: Any?) {

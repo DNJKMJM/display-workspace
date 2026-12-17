@@ -93,6 +93,14 @@ struct DisplayRow: View {
                     ResolutionControl(display: display, store: store)
                         .padding(.top, 4)
                 }
+
+                if store.brightness[display.id] != nil {
+                    BrightnessControl(display: display, store: store)
+                } else if display.isBuiltin {
+                    Text("Brightness isn’t available on this Mac")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -166,6 +174,44 @@ private struct ResolutionControl: View {
         let size = option.sizeText(isBuiltin: display.isBuiltin)
         guard !notes.isEmpty else { return size }
         return "\(size)(\(notes.joined(separator: String(localized: ", "))))"
+    }
+}
+
+/// 明るさのスライダー。
+private struct BrightnessControl: View {
+    let display: DisplayInfo
+    let store: DisplayStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Image(systemName: "sun.max")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Slider(value: value, in: 0...1) {
+                    Text("Brightness")
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                Text(verbatim: Brightness.percentText(store.brightness[display.id] ?? 0))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, alignment: .trailing)
+            }
+
+            if store.brightnessFailedDisplayIDs.contains(display.id) {
+                Text("Couldn’t change the brightness")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var value: Binding<Double> {
+        Binding(
+            get: { store.brightness[display.id] ?? 0 },
+            set: { store.setBrightness($0, for: display) }
+        )
     }
 }
 

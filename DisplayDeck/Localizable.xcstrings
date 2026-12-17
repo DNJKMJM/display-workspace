@@ -23,6 +23,28 @@
         }
       }
     },
+    "Brightness" : {
+      "comment" : "明るさのスライダーの読み上げ用",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明るさ"
+          }
+        }
+      }
+    },
+    "Brightness isn’t available on this Mac" : {
+      "comment" : "内蔵ディスプレイなのに明るさの仕組みが使えないとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac では明るさを変更できません"
+          }
+        }
+      }
+    },
     "Built-in" : {
       "comment" : "内蔵ディスプレイのラベル",
       "localizations" : {
@@ -30,6 +52,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内蔵"
+          }
+        }
+      }
+    },
+    "Couldn’t change the brightness" : {
+      "comment" : "明るさの設定に失敗したとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明るさを変更できませんでした"
           }
         }
       }

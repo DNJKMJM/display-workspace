@@ -10,7 +10,8 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Lists every connected display: name, resolution, built-in or external
 - [x] Updates automatically when a display is connected or disconnected
 - [x] Change the scaling (resolution) of each display
-- [ ] Adjust the brightness of each display (built-in and external via DDC) — planned
+- [x] Adjust the brightness of the built-in display
+- [ ] Adjust the brightness of external displays (via DDC) — planned
 - [ ] Turn each display on and off — planned
 - [ ] Workspaces: choose which display shows which workspace, and swap displays — planned
 - [ ] Presets — planned
@@ -63,10 +64,11 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - 接続中のディスプレイの名前・解像度・内蔵か外付けかを一覧で表示
 - ディスプレイを抜き差しすると一覧が自動で更新される
 - 画面ごとの倍率（解像度）の変更
+- 内蔵ディスプレイの明るさの調整
 
 ### これから作るもの
 
-- 画面ごとの明るさの調整（内蔵と、DDC 対応の外付け）
+- 外付けディスプレイの明るさの調整（DDC 対応のモニター）
 - 画面ごとのオン・オフ
 - ワークスペース（どの画面に何を出すかを選ぶ・画面同士の中身を入れ替える）
 - プリセット
