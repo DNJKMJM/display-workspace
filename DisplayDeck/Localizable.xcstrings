@@ -34,24 +34,24 @@
         }
       }
     },
-    "Brightness and on/off aren’t available on this Mac" : {
-      "comment" : "内蔵ディスプレイなのに明るさの仕組みが使えないとき",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac では、明るさの変更とオフができません"
-          }
-        }
-      }
-    },
-    "Brightness and on/off aren’t available on this display or connection" : {
+    "Brightness can’t be changed on this display or connection" : {
       "comment" : "外付けモニターが DDC に応答しないとき",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このモニターまたは接続では、明るさの変更とオフができません"
+            "value" : "このモニターまたは接続では明るさを変更できません"
+          }
+        }
+      }
+    },
+    "Brightness isn’t available on this Mac" : {
+      "comment" : "内蔵ディスプレイなのに明るさの仕組みが使えないとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac では明るさを変更できません"
           }
         }
       }
@@ -296,7 +296,7 @@
       }
     },
     "Unavailable while mirroring" : {
-      "comment" : "ミラーリング中で倍率を変えられないとき",
+      "comment" : "ミラーリング中で、倍率の変更やオフができないとき",
       "localizations" : {
         "ja" : {
           "stringUnit" : {

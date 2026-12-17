@@ -21,6 +21,10 @@ final class DisplayStore {
     private(set) var powerFailedDisplayIDs: Set<CGDirectDisplayID> = []
     /// 明るさを 0 にしてオフにした画面の、オフにする前の明るさ。
     @ObservationIgnored private var brightnessBeforeOff: [CGDirectDisplayID: Double] = [:]
+    /// オフにした画面を、どの手段で暗くしたか。
+    @ObservationIgnored private var darkMethods: [CGDirectDisplayID: DisplayPower.DarkMethod] = [:]
+    /// 映像を黒くしている画面がある。
+    @ObservationIgnored private var hasBlackImages = false
 
     /// DDC で明るさを変えられる外付けモニター 1 台分。
     private struct DDCDisplay {
@@ -81,81 +85,164 @@ final class DisplayStore {
 
     // MARK: - オン/オフ
 
-    /// この画面のオン/オフを切り替えられるか（明るさを変えられる画面だけ）。
-    func canControlPower(of display: DisplayInfo) -> Bool {
-        brightness[display.id] != nil
+    /// この画面を今オフにしてよいか。
+    /// 点いている最後の 1 台と、システム設定などでミラーリングにしている画面はオフにさせない。
+    func canTurnOff(_ display: DisplayInfo) -> Bool {
+        DisplayPower.canTurnOff(display.id, online: displays.map(\.id), off: offDisplayIDs)
+            && !isInOtherMirror(display)
     }
 
-    /// この画面を今オフにしてよいか。点いている最後の 1 台はオフにさせない。
-    func canTurnOff(_ display: DisplayInfo) -> Bool {
-        canControlPower(of: display)
-            && DisplayPower.canTurnOff(display.id, online: displays.map(\.id), off: offDisplayIDs)
+    /// DisplayDeck のオフとは別に組まれたミラーリングに入っている。
+    func isInOtherMirror(_ display: DisplayInfo) -> Bool {
+        DisplayPower.isInOtherMirror(
+            display.id, masters: DisplayProvider.mirrorMasters(), off: offDisplayIDs
+        )
     }
 
     /// 画面をオン/オフする。
-    /// DDC が通る外付けはモニターをスタンバイにし、それ以外（内蔵など）は明るさを 0 にする。
+    ///
+    /// オフ: 点いている画面のミラーにして（ウィンドウとマウスが点いている画面に集まる）、暗くする。
+    /// オン: 暗くしたのを戻して、ミラーを解く。
     func setPower(on: Bool, for display: DisplayInfo) {
         let id = display.id
         guard on == offDisplayIDs.contains(id), on || canTurnOff(display) else { return }
 
-        if let ddc = ddcDisplays[id] {
-            let service = ddc.service
-            Task { [weak self] in
-                let sent = await Task.detached {
-                    PrivateAPI.DDC.writePower(on: on, to: service)
-                }.value
-                self?.finishPowerChange(on: on, id: id, succeeded: sent)
-            }
-            return
-        }
-
-        let target: Double
         if on {
-            target = DisplayPower.restoredBrightness(saved: brightnessBeforeOff[id])
+            guard DisplayProvider.setMirrors([(display: id, master: nil)]) else {
+                powerFailedDisplayIDs.insert(id)
+                return
+            }
+            markTurnedOn(id)
         } else {
-            brightnessBeforeOff[id] = brightness[id]
-            target = 0
-        }
-        let succeeded = PrivateAPI.DisplayServicesBrightness.setBrightness(target, of: id)
-        if succeeded {
-            brightness[id] = target
-        }
-        finishPowerChange(on: on, id: id, succeeded: succeeded)
-    }
-
-    private func finishPowerChange(on: Bool, id: CGDirectDisplayID, succeeded: Bool) {
-        guard succeeded else {
-            powerFailedDisplayIDs.insert(id)
-            return
+            let off = offDisplayIDs.union([id])
+            let lit = displays.map(\.id).filter { !off.contains($0) }
+            let main = displays.first(where: \.isMain)?.id
+            guard let master = DisplayPower.mirrorTarget(lit: lit, main: main),
+                  // 相手にしていた画面をオフにする場合に備えて、オフの画面すべてを付け替える。
+                  DisplayProvider.setMirrors(off.map { (display: $0, master: master) })
+            else {
+                powerFailedDisplayIDs.insert(id)
+                return
+            }
+            offDisplayIDs.insert(id)
+            darken(id)
         }
         powerFailedDisplayIDs.remove(id)
-        if on {
-            offDisplayIDs.remove(id)
-            brightnessBeforeOff[id] = nil
-        } else {
-            offDisplayIDs.insert(id)
+        refresh()
+    }
+
+    /// オフにした画面を暗くする。
+    private func darken(_ id: CGDirectDisplayID) {
+        let method = DisplayPower.darkMethod(
+            canChangeBrightness: PrivateAPI.DisplayServicesBrightness.canChange(id),
+            respondsToDDC: ddcDisplays[id] != nil
+        )
+        darkMethods[id] = method
+        switch method {
+        case .brightness:
+            brightnessBeforeOff[id] = brightness[id]
+            if PrivateAPI.DisplayServicesBrightness.setBrightness(0, of: id) {
+                brightness[id] = 0
+            } else {
+                useBlackImage(for: id)
+            }
+        case .ddcStandby:
+            guard let service = ddcDisplays[id]?.service else { return useBlackImage(for: id) }
+            Task { [weak self] in
+                let sent = await Task.detached {
+                    PrivateAPI.DDC.writePower(on: false, to: service)
+                }.value
+                // 命令を送れなかったら、映像を黒くして代える。
+                if !sent, let self, self.offDisplayIDs.contains(id) {
+                    self.useBlackImage(for: id)
+                }
+            }
+        case .blackImage:
+            applyBlackImages()
         }
     }
 
-    /// 抜かれた画面の記録を捨て、つながっている画面がすべてオフになっていたらオンへ戻す。
+    private func useBlackImage(for id: CGDirectDisplayID) {
+        darkMethods[id] = .blackImage
+        applyBlackImages()
+    }
+
+    /// 映像を黒くする画面を、今の状態に合わせる。
+    private func applyBlackImages() {
+        let ids = Set(darkMethods.filter { $0.value == .blackImage }.keys)
+        guard !ids.isEmpty || hasBlackImages else { return }
+        DisplayProvider.setBlackImage(on: ids)
+        hasBlackImages = !ids.isEmpty
+    }
+
+    /// オンに戻った画面の、暗くしていたのを戻して記録を消す。
+    private func markTurnedOn(_ id: CGDirectDisplayID) {
+        switch darkMethods[id] {
+        case .brightness:
+            let target = DisplayPower.restoredBrightness(saved: brightnessBeforeOff[id])
+            if PrivateAPI.DisplayServicesBrightness.setBrightness(target, of: id) {
+                brightness[id] = target
+            }
+        case .ddcStandby:
+            if let service = ddcDisplays[id]?.service {
+                Task { [weak self] in
+                    let sent = await Task.detached {
+                        PrivateAPI.DDC.writePower(on: true, to: service)
+                    }.value
+                    if !sent { self?.powerFailedDisplayIDs.insert(id) }
+                }
+            }
+        case .blackImage, nil:
+            break
+        }
+        offDisplayIDs.remove(id)
+        darkMethods[id] = nil
+        brightnessBeforeOff[id] = nil
+        applyBlackImages()
+    }
+
+    /// 実際の構成に、オン/オフの記録を合わせる。
     private func reconcilePower() {
         let online = displays.map(\.id)
-        offDisplayIDs.formIntersection(online)
         powerFailedDisplayIDs.formIntersection(online)
-        brightnessBeforeOff = brightnessBeforeOff.filter { online.contains($0.key) }
+        for id in offDisplayIDs where !online.contains(id) {
+            offDisplayIDs.remove(id)
+            darkMethods[id] = nil
+            brightnessBeforeOff[id] = nil
+        }
 
+        // ミラーが解けている画面（相手の画面が抜かれた・システム設定で解除された）は、
+        // オンに戻ったと扱う。
+        let masters = DisplayProvider.mirrorMasters()
+        for id in offDisplayIDs where masters[id] == nil {
+            markTurnedOn(id)
+        }
         for id in DisplayPower.displaysToWake(online: online, off: offDisplayIDs) {
-            if let display = displays.first(where: { $0.id == id }) {
-                setPower(on: true, for: display)
+            if DisplayProvider.setMirrors([(display: id, master: nil)]) {
+                markTurnedOn(id)
             }
+        }
+        // 構成が変わると色の設定が戻ることがあるので、黒い映像をかけ直す。
+        if hasBlackImages {
+            applyBlackImages()
         }
     }
 
-    /// 明るさを 0 にしてオフにした画面を、元の明るさに戻す。アプリの終了時に呼ぶ。
-    func restoreBrightnessOfOffDisplays() {
-        for id in offDisplayIDs where ddcDisplays[id] == nil {
-            let target = DisplayPower.restoredBrightness(saved: brightnessBeforeOff[id])
-            _ = PrivateAPI.DisplayServicesBrightness.setBrightness(target, of: id)
+    /// アプリの終了時に呼ぶ。ミラーと黒い映像は macOS が戻すので、
+    /// 明るさを 0 にした画面と、スタンバイにしたモニターだけを戻す。
+    func restoreOffDisplaysBeforeQuit() {
+        for id in offDisplayIDs {
+            switch darkMethods[id] {
+            case .brightness:
+                let target = DisplayPower.restoredBrightness(saved: brightnessBeforeOff[id])
+                _ = PrivateAPI.DisplayServicesBrightness.setBrightness(target, of: id)
+            case .ddcStandby:
+                if let service = ddcDisplays[id]?.service {
+                    _ = PrivateAPI.DDC.writePower(on: true, to: service)
+                }
+            case .blackImage, nil:
+                break
+            }
         }
     }
 
@@ -170,9 +257,13 @@ final class DisplayStore {
                 if let value = PrivateAPI.DisplayServicesBrightness.brightness(of: display.id) {
                     latest[display.id] = Brightness.clamped(value)
                     // オフの間に明るさキーなどで明るくされたら、オンに戻ったと扱う。
-                    if offDisplayIDs.contains(display.id), value > DisplayPower.wakeThreshold {
-                        offDisplayIDs.remove(display.id)
-                        brightnessBeforeOff[display.id] = nil
+                    if offDisplayIDs.contains(display.id), darkMethods[display.id] == .brightness,
+                       value > DisplayPower.wakeThreshold {
+                        // 今の明るさを保ったまま、ミラーだけ解く。
+                        darkMethods[display.id] = nil
+                        if DisplayProvider.setMirrors([(display: display.id, master: nil)]) {
+                            markTurnedOn(display.id)
+                        }
                     }
                 } else {
                     unsupported.insert(display.id)

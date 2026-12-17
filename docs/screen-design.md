@@ -66,17 +66,17 @@ flowchart LR
 明るさの操作:
 
 - 明るさを変えられるディスプレイの行に、スライダー（0〜100%）と今の値（例: 41%）を出す。動かしている間、その場で変わる
-- 外付けは、DDC の命令が届くモニターならスライダーが使える。届かない・非対応のときは、スライダーを無効（灰色）にし、% の代わりに「–」、下に「Brightness and on/off aren’t available on this display or connection」（日本語: このモニターまたは接続では、明るさの変更とオフができません）を出す
+- 外付けは、DDC の命令が届くモニターならスライダーが使える。届かない・非対応のときは、スライダーを無効（灰色）にし、% の代わりに「–」、下に「Brightness can’t be changed on this display or connection」（日本語: このモニターまたは接続では明るさを変更できません）を出す
 - 外付けが DDC に応答するか調べている間（つないでから数秒）は、明るさの行を出さない
-- 内蔵なのに仕組みが使えない Mac でも、同じく無効にして「Brightness and on/off aren’t available on this Mac」を出す。設定に失敗したら「Couldn’t change the brightness」を出す
+- 内蔵なのに仕組みが使えない Mac でも、同じく無効にして「Brightness isn’t available on this Mac」を出す。設定に失敗したら「Couldn’t change the brightness」を出す
 
 オン/オフの操作:
 
 - 各行の名前の右に、丸い電源ボタンを置く。オンの間はアクセントカラー、オフの間は灰色
-- オフにすると、行に「Off」のバッジが出て、解像度と明るさの操作が無効になる。同じボタンでオンに戻す
-- 明るさを変えられない画面と、点いている最後の 1 台では、ボタンを無効にする。理由は、前者は明るさの行の下の文言、後者はボタンに重ねたときの説明（The last display that is on can’t be turned off）で出す
-- 外付けが DDC に応答するか調べている間は、ボタンを出さない
+- オフにすると、行は名前と「Off」のバッジだけになる（解像度と明るさは出さない）。同じボタンでオンに戻す
+- 点いている最後の 1 台と、システム設定などでミラーリングにしている画面では、ボタンを無効にする。理由は、ボタンに重ねたときの説明で出す（The last display that is on can’t be turned off / Unavailable while mirroring）
 - 切り替えに失敗したら「Couldn’t turn the display on or off」を出す
+- オン/オフを切り替えると画面の構成が変わるので、パネルはいったん閉じて開き直す（解像度の変更と同じ）
 
 Night Shift の操作:
 

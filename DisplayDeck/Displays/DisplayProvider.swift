@@ -13,11 +13,63 @@ enum DisplayProvider {
             return []
         }
 
-        let names = screenNames()
+        // ミラーリングで隠れている画面は名前が取れないので、最後に取れた名前を使う。
+        knownNames.merge(screenNames()) { _, new in new }
+        let names = knownNames
         let displays = ids.prefix(Int(count)).map { id in
             makeInfo(id: id, name: names[id])
         }
         return DisplayInfo.sorted(displays)
+    }
+
+    /// これまでに取れたモニター名。
+    private static var knownNames: [CGDirectDisplayID: String] = [:]
+
+    // MARK: - ミラーリングと黒い映像（画面のオフに使う）
+
+    /// ミラーリングで別の画面と同じ内容を映している画面と、その相手（映像の元になっている画面）。
+    static func mirrorMasters() -> [CGDirectDisplayID: CGDirectDisplayID] {
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(maxDisplays))
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(maxDisplays, &ids, &count) == .success else { return [:] }
+        var masters: [CGDirectDisplayID: CGDirectDisplayID] = [:]
+        for id in ids.prefix(Int(count)) {
+            let master = CGDisplayMirrorsDisplay(id)
+            if master != kCGNullDirectDisplay {
+                masters[id] = master
+            }
+        }
+        return masters
+    }
+
+    /// ミラーリングを組む・解く。相手が nil なら解除。
+    ///
+    /// このアプリが動いている間だけ有効な設定にする。アプリが終了（強制終了を含む）すると、
+    /// macOS が元の構成に戻す。
+    /// - Returns: 切り替えられたら true。
+    static func setMirrors(_ pairs: [(display: CGDirectDisplayID, master: CGDirectDisplayID?)]) -> Bool {
+        guard !pairs.isEmpty else { return true }
+        var config: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&config) == .success, let config else {
+            return false
+        }
+        for pair in pairs {
+            let master = pair.master ?? kCGNullDirectDisplay
+            guard CGConfigureDisplayMirrorOfDisplay(config, pair.display, master) == .success else {
+                CGCancelDisplayConfiguration(config)
+                return false
+            }
+        }
+        return CGCompleteDisplayConfiguration(config, .forAppOnly) == .success
+    }
+
+    /// 指定した画面だけ、映像を真っ黒にする（色の出方を変える。バックライトは消えない）。
+    /// それ以外の画面は、macOS の色の設定に戻す。アプリが終了すると macOS が元に戻す。
+    static func setBlackImage(on ids: Set<CGDirectDisplayID>) {
+        CGDisplayRestoreColorSyncSettings()
+        for id in ids {
+            CGSetDisplayTransferByFormula(id, 0, 0, 1, 0, 0, 1, 0, 0, 1)
+        }
     }
 
     private static func makeInfo(id: CGDirectDisplayID, name: String?) -> DisplayInfo {

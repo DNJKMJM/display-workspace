@@ -20,7 +20,7 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `DDCPacket` | `PrivateAPI/` | DDC/CI の明るさ・電源（VCP 0xD6。オン = 1、スタンバイ = 2）の命令の組み立てと、返事の読み解き。通信しない計算 |
 | `PrivateAPI.NightShift` | `PrivateAPI/` | Night Shift。外には `isSupported` / `status` / `setEnabled` / `setStrength` だけを見せる |
 | `NightShiftStore` | `Displays/` | Night Shift の状態を保持して SwiftUI に見せる。パネルを開いている間の読み直し |
-| `DisplayPower` | `Displays/` | 画面のオン/オフの判定（最後の 1 台はオフにできない・全部オフになったら戻す・戻すときの明るさ）。macOS に触らない計算 |
+| `DisplayPower` | `Displays/` | 画面のオン/オフの判定（最後の 1 台はオフにできない・暗くする手段の選び方・ミラーの相手の選び方・ほかで組まれたミラーの見分け・戻すときの明るさ）。macOS に触らない計算 |
 | `Brightness` | `Displays/` | 明るさの値（0〜1）を範囲に収める・「75%」の形にする計算 |
 | `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`PowerButton` がオン/オフのボタン、`BrightnessControl` が明るさのスライダー、`NightShiftSection` が Night Shift の区画 |
 | `PrivateAPI.DisplayServicesBrightness` | `PrivateAPI/` | 内蔵ディスプレイの明るさ。外には `canChange` / `brightness(of:)` / `setBrightness(_:of:)` の 3 つだけを見せる |
@@ -37,6 +37,8 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `CGDisplayMode.isUsableForDesktopGUI` | デスクトップ表示に使えないモードを外す |
 | `CGDisplayMode.ioFlags` の `0x4`（IOKit の `kDisplayModeDefaultFlag`） | macOS がそのモニターの「デフォルト」としているモードの判定 |
 | `CGBeginDisplayConfiguration` / `CGConfigureDisplayWithDisplayMode` / `CGCompleteDisplayConfiguration(.permanently)` | 解像度の切り替え（再起動後も残る） |
+| `CGConfigureDisplayMirrorOfDisplay` / `CGCompleteDisplayConfiguration(.forAppOnly)` / `CGDisplayMirrorsDisplay` | 画面のオフ: ミラーリングを組む・解く・読む。`.forAppOnly` なので、アプリが終了すると macOS が元に戻す |
+| `CGSetDisplayTransferByFormula` / `CGDisplayRestoreColorSyncSettings` | 画面のオフ: 指定した画面の映像を真っ黒にする・色の設定を戻す |
 | `NSScreen.localizedName` | モニター名 |
 | `NSApplication.didChangeScreenParametersNotification` | 抜き差し・解像度変更の検知 |
 

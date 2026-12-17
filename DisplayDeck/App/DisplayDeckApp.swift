@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        // 内蔵を暗くしたまま終了すると、画面が真っ暗なまま残るので戻す。
-        displayStore?.restoreBrightnessOfOffDisplays()
+        // 暗くしたまま終了すると、画面が真っ暗なまま残るので戻す。
+        displayStore?.restoreOffDisplaysBeforeQuit()
     }
 }

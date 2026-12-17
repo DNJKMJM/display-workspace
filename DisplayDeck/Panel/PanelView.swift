@@ -128,9 +128,7 @@ struct DisplayRow: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: 0)
-                    if hasBrightnessState {
-                        PowerButton(display: display, store: store)
-                    }
+                    PowerButton(display: display, store: store)
                 }
 
                 HStack(spacing: 4) {
@@ -142,7 +140,7 @@ struct DisplayRow: View {
                     if display.isMain {
                         Badge("Main")
                     }
-                    if display.isMirrored {
+                    if display.isMirrored, !isOff {
                         Badge("Mirrored")
                     }
                     if isOff {
@@ -150,20 +148,21 @@ struct DisplayRow: View {
                     }
                 }
 
-                Text(detailText)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                // オフの間は、解像度と明るさを出さない（ミラーの相手の値になっていて、操作もできない）。
+                if !isOff {
+                    Text(detailText)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                if !display.resolutions.isEmpty {
-                    ResolutionControl(display: display, store: store)
-                        .padding(.top, 4)
-                        .disabled(isOff)
-                }
+                    if !display.resolutions.isEmpty {
+                        ResolutionControl(display: display, store: store)
+                            .padding(.top, 4)
+                    }
 
-                if hasBrightnessState {
-                    BrightnessControl(display: display, store: store)
-                        .disabled(isOff)
+                    if hasBrightnessState {
+                        BrightnessControl(display: display, store: store)
+                    }
                 }
 
                 if store.powerFailedDisplayIDs.contains(display.id) {
@@ -290,11 +289,7 @@ private struct PowerButton: View {
 
     private var helpText: LocalizedStringKey {
         if isOff { return "Turn On" }
-        if !store.canControlPower(of: display) {
-            return display.isBuiltin
-                ? "Brightness and on/off aren’t available on this Mac"
-                : "Brightness and on/off aren’t available on this display or connection"
-        }
+        if store.isInOtherMirror(display) { return "Unavailable while mirroring" }
         if !store.canTurnOff(display) { return "The last display that is on can’t be turned off" }
         return "Turn Off"
     }
@@ -329,8 +324,8 @@ private struct BrightnessControl: View {
 
             if !isSupported {
                 Text(display.isBuiltin
-                    ? "Brightness and on/off aren’t available on this Mac"
-                    : "Brightness and on/off aren’t available on this display or connection")
+                    ? "Brightness isn’t available on this Mac"
+                    : "Brightness can’t be changed on this display or connection")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
