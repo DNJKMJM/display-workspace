@@ -18,8 +18,10 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `DisplayStore` | `Displays/` | 一覧を保持して SwiftUI に見せる。構成変更の通知を受けて作り直す。解像度の切り替えの入口（`setResolution`）、明るさの保持・設定（`brightness` / `setBrightness`）・パネルを開いている間の読み直し、失敗したディスプレイの記録 |
 | `PrivateAPI.DDC` | `PrivateAPI/` | 外付けモニターの明るさ（DDC/CI）。外には `externalServices` / `readBrightness` / `writeBrightness` だけを見せる。メインスレッド以外から呼ぶ |
 | `DDCPacket` | `PrivateAPI/` | DDC/CI の明るさの命令の組み立てと、返事の読み解き。通信しない計算 |
+| `PrivateAPI.NightShift` | `PrivateAPI/` | Night Shift。外には `isSupported` / `status` / `setEnabled` / `setStrength` だけを見せる |
+| `NightShiftStore` | `Displays/` | Night Shift の状態を保持して SwiftUI に見せる。パネルを開いている間の読み直し |
 | `Brightness` | `Displays/` | 明るさの値（0〜1）を範囲に収める・「75%」の形にする計算 |
-| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`BrightnessControl` が明るさのスライダー |
+| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`BrightnessControl` が明るさのスライダー、`NightShiftSection` が Night Shift の区画 |
 | `PrivateAPI.DisplayServicesBrightness` | `PrivateAPI/` | 内蔵ディスプレイの明るさ。外には `canChange` / `brightness(of:)` / `setBrightness(_:of:)` の 3 つだけを見せる |
 
 ### 使っている macOS の API（公開）
@@ -49,6 +51,11 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `IOAVServiceCreateWithService(CFAllocator?, io_service_t) -> IOAVService` | IOKit.framework（公開フレームワークの中の非公開関数） | 外付けモニターへの出口（IORegistry の `DCPAVServiceProxy` のうち `Location` が `External` のもの）を開く | 26.7（開けることまで） |
 | `IOAVServiceWriteI2C(service, 0x37, 0x51, バイト列, 長さ) -> IOReturn` | 同上 | DDC/CI の命令を送る | 26.7（届かない接続で失敗が返ることまで。届く接続では未確認） |
 | `IOAVServiceReadI2C(service, 0x37, 0x51, バッファ, 長さ) -> IOReturn` | 同上 | DDC/CI の返事を読む | 同上 |
+| `+[CBBlueLightClient supportsBlueLightReduction] -> BOOL` | CoreBrightness.framework（非公開） | この Mac が Night Shift に対応しているか | 26.7 |
+| `-[CBBlueLightClient getBlueLightStatus:] -> BOOL` | 同上 | 今の状態を構造体に書き込む。先頭から 2 バイト目が「オンかどうか」 | 26.7 |
+| `-[CBBlueLightClient getStrength:] -> BOOL` | 同上 | 今の強さ（0〜1） | 26.7 |
+| `-[CBBlueLightClient setEnabled:] -> BOOL` | 同上 | 今すぐオン/オフ | 26.7 |
+| `-[CBBlueLightClient setStrength:commit:] -> BOOL` | 同上 | 強さの設定（0〜1）。`commit` は YES | 26.7 |
 
 非公開 API を足すときの決まり:
 

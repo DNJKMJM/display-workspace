@@ -12,6 +12,7 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Change the scaling (resolution) of each display
 - [x] Adjust the brightness of the built-in display
 - [x] Adjust the brightness of external displays via DDC/CI (needs a monitor and a connection that pass DDC commands; many docks and adapters do not)
+- [x] Night Shift: on/off and color temperature
 - [ ] Turn each display on and off — planned
 - [ ] Workspaces: choose which display shows which workspace, and swap displays — planned
 - [ ] Presets — planned
@@ -66,6 +67,7 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - 画面ごとの倍率（解像度）の変更
 - 内蔵ディスプレイの明るさの調整
 - 外付けディスプレイの明るさの調整（DDC/CI に対応したモニターで、命令が届く接続のときだけ。ドッキングステーションや変換アダプタ経由では使えないことが多い）
+- Night Shift のオン/オフと強さ
 
 ### これから作るもの
 

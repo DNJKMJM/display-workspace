@@ -6,14 +6,16 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private let displayStore: DisplayStore
+    private let nightShiftStore: NightShiftStore
     private var screenObserver: NSObjectProtocol?
     private var pendingReopen: Task<Void, Never>?
 
     /// 解像度が変わってから、メニューバーのアイコンの位置が落ち着くまで待つ時間。
     private static let reopenDelay: Duration = .milliseconds(600)
 
-    init(displayStore: DisplayStore) {
+    init(displayStore: DisplayStore, nightShiftStore: NightShiftStore) {
         self.displayStore = displayStore
+        self.nightShiftStore = nightShiftStore
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         popover = NSPopover()
         super.init()
@@ -22,7 +24,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.animates = false
         popover.delegate = self
         popover.contentViewController = NSHostingController(
-            rootView: PanelView(store: displayStore)
+            rootView: PanelView(store: displayStore, nightShift: nightShiftStore)
         )
 
         screenObserver = NotificationCenter.default.addObserver(
@@ -55,10 +57,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     func popoverDidShow(_ notification: Notification) {
         displayStore.startBrightnessPolling()
+        nightShiftStore.startPolling()
     }
 
     func popoverDidClose(_ notification: Notification) {
         displayStore.stopBrightnessPolling()
+        nightShiftStore.stopPolling()
     }
 
     @objc private func togglePopover(_ sender: Any?) {

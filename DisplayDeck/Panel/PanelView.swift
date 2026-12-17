@@ -3,6 +3,7 @@ import SwiftUI
 /// メニューバーのアイコンから開くパネルの中身。
 struct PanelView: View {
     let store: DisplayStore
+    let nightShift: NightShiftStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -19,6 +20,8 @@ struct PanelView: View {
                     Divider()
                 }
             }
+            NightShiftSection(nightShift: nightShift)
+            Divider()
             footer
         }
         .frame(width: 320)
@@ -48,6 +51,60 @@ struct PanelView: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+}
+
+/// Night Shift のスイッチと強さ。Mac 全体で 1 つの設定なので、ディスプレイの行とは別に置く。
+private struct NightShiftSection: View {
+    let nightShift: NightShiftStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: isEnabled) {
+                Label("Night Shift", systemImage: "moon")
+                    .font(.body.weight(.medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+
+            HStack(spacing: 6) {
+                Image(systemName: "thermometer.medium")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Slider(value: strength, in: 0...1) {
+                    Text("Color Temperature")
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                Text(verbatim: Brightness.percentText(nightShift.strength))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, alignment: .trailing)
+            }
+            .disabled(!nightShift.isEnabled)
+
+            if !nightShift.isSupported {
+                Text("Night Shift isn’t available on this Mac")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else if nightShift.didFail {
+                Text("Couldn’t change Night Shift")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+            }
+        }
+        .disabled(!nightShift.isSupported)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private var isEnabled: Binding<Bool> {
+        Binding(get: { nightShift.isEnabled }, set: { nightShift.setEnabled($0) })
+    }
+
+    private var strength: Binding<Double> {
+        Binding(get: { nightShift.strength }, set: { nightShift.setStrength($0) })
     }
 }
 

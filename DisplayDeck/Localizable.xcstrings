@@ -67,6 +67,28 @@
         }
       }
     },
+    "Color Temperature" : {
+      "comment" : "Night Shift の強さのスライダーの読み上げ用",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "色温度"
+          }
+        }
+      }
+    },
+    "Couldn’t change Night Shift" : {
+      "comment" : "Night Shift の操作に失敗したとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night Shift を変更できませんでした"
+          }
+        }
+      }
+    },
     "Couldn’t change the brightness" : {
       "comment" : "明るさの設定に失敗したとき",
       "localizations" : {
@@ -166,6 +188,21 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ミラーリング"
+          }
+        }
+      }
+    },
+    "Night Shift" : {
+      "comment" : "macOS の機能名。訳さない",
+      "shouldTranslate" : false
+    },
+    "Night Shift isn’t available on this Mac" : {
+      "comment" : "Night Shift に対応していない Mac",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac では Night Shift を使えません"
           }
         }
       }
