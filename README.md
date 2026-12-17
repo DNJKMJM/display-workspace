@@ -19,6 +19,12 @@ A menu bar app for macOS that lets you control what each connected display shows
 
 DisplayDeck does not tile your windows, does not require disabling SIP, and does not depend on other tools.
 
+### Known limitations
+
+- External brightness (DDC/CI) has not been verified on real hardware yet: the development machine has no monitor that answers DDC/CI. Displays that do not answer are shown as unsupported.
+- With two or more external displays, external brightness is disabled for all of them (the app cannot yet tell which DDC channel belongs to which display).
+- Tested only on macOS 26. macOS 14 and 15 build but are untested.
+
 ## Requirements
 
 - macOS 14 (Sonoma) or later
@@ -76,6 +82,12 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - プリセット
 
 ウィンドウを自動で並べる機能（タイル表示）はありません。SIP をオフにする必要はなく、ほかのツールにも依存しません。
+
+### 分かっている制限
+
+- 外付けの明るさ（DDC/CI）は、実機での動作をまだ確かめられていません（開発機に DDC/CI に応答するモニターが無いため）。応答しないモニターは「変更できない」と表示されます。
+- 外付けが 2 台以上のときは、外付けの明るさはすべて無効になります（どの DDC の出口がどのモニターかを、まだ見分けられないため）。
+- 動作を確かめたのは macOS 26 だけです。macOS 14・15 はビルド対象ですが未確認です。
 
 ### 動作環境
 
