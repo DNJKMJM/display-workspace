@@ -15,7 +15,7 @@ struct PanelView: View {
                     .padding(.vertical, 24)
             } else {
                 ForEach(store.displays) { display in
-                    DisplayRow(display: display)
+                    DisplayRow(display: display, store: store)
                     Divider()
                 }
             }
@@ -54,6 +54,7 @@ struct PanelView: View {
 /// ディスプレイ 1 台分の行。
 struct DisplayRow: View {
     let display: DisplayInfo
+    let store: DisplayStore
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -87,12 +88,16 @@ struct DisplayRow: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if !display.resolutions.isEmpty {
+                    ResolutionControl(display: display, store: store)
+                        .padding(.top, 4)
+                }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
     }
 
     private var detailText: String {
@@ -104,6 +109,63 @@ struct DisplayRow: View {
             parts.append(refreshRate)
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// 倍率（解像度）を選ぶ選択欄。
+private struct ResolutionControl: View {
+    let display: DisplayInfo
+    let store: DisplayStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker(selection: selection) {
+                // 広い順に並べる。
+                ForEach(display.listedResolutions.reversed()) { option in
+                    Text(verbatim: label(for: option)).tag(option.id)
+                }
+            } label: {
+                Text("Resolution")
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .disabled(display.isMirrored)
+
+            if display.isMirrored {
+                Text("Unavailable while mirroring")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else if store.failedDisplayIDs.contains(display.id) {
+                Text("Couldn’t change the resolution")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var selection: Binding<String> {
+        Binding(
+            get: { display.listedResolutions.first { display.isCurrent($0) }?.id ?? "" },
+            set: { id in
+                guard let option = display.listedResolutions.first(where: { $0.id == id }) else { return }
+                store.setResolution(option, for: display)
+            }
+        )
+    }
+
+    /// 例: 「1920×1080(FHD)」「2560×1440(WQHD)」「3024×1964(Default)」。
+    private func label(for option: ResolutionOption) -> String {
+        var notes: [String] = []
+        if !display.isBuiltin, let name = option.standardName {
+            notes.append(name)
+        }
+        if option.isDefault {
+            notes.append(String(localized: "Default"))
+        }
+        let size = option.sizeText(isBuiltin: display.isBuiltin)
+        guard !notes.isEmpty else { return size }
+        return "\(size)(\(notes.joined(separator: String(localized: ", "))))"
     }
 }
 
