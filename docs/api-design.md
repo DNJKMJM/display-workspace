@@ -14,9 +14,9 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `DisplayInfo` | `Displays/` | ディスプレイ 1 台分の情報（値型）。表示用の文字列を作る計算もここ |
 | `DisplayProvider` | `Displays/` | macOS からディスプレイの一覧と表示モードを読み、解像度を切り替える。CoreGraphics と `NSScreen` に触るのはここだけ |
 | `ModeCandidate` / `ResolutionOption` | `Displays/` | 表示モード 1 つ分と、パネルで選べる解像度 1 つ分（値型） |
-| `ResolutionSelector` | `Displays/` | 表示モードの一覧から、すべての解像度と横一列の候補（最大 5 つ）を選ぶ計算。macOS の API に触らない |
+| `ResolutionSelector` | `Displays/` | 表示モードの一覧から、選択欄に出す解像度を選ぶ計算と、規格の呼び名の表。macOS の API に触らない |
 | `DisplayStore` | `Displays/` | 一覧を保持して SwiftUI に見せる。構成変更の通知を受けて作り直す。解像度の切り替えの入口（`setResolution`）と、失敗したディスプレイの記録 |
-| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の操作 |
+| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄 |
 | `PrivateAPI` | `PrivateAPI/` | 非公開 API の呼び出しをまとめる場所（ステップ 2 から中身が入る） |
 
 ### 使っている macOS の API（公開）

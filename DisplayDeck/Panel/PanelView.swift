@@ -112,29 +112,25 @@ struct DisplayRow: View {
     }
 }
 
-/// 倍率（解像度）を選ぶ操作。横一列の候補と、すべての解像度から選ぶメニュー。
+/// 倍率（解像度）を選ぶ選択欄。
 private struct ResolutionControl: View {
     let display: DisplayInfo
     let store: DisplayStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                ForEach(Array(display.recommendedResolutions.enumerated()), id: \.element.id) { index, option in
-                    stepButton(option, index: index)
+            Picker(selection: selection) {
+                // 広い順に並べる。
+                ForEach(display.listedResolutions.reversed()) { option in
+                    Text(verbatim: label(for: option)).tag(option.id)
                 }
+            } label: {
+                Text("Resolution")
             }
-
-            HStack(spacing: 4) {
-                Text("Larger Text")
-                Spacer(minLength: 4)
-                allResolutionsMenu
-                Spacer(minLength: 4)
-                Text("More Space")
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .disabled(display.isMirrored)
 
             if display.isMirrored {
                 Text("Unavailable while mirroring")
@@ -146,66 +142,30 @@ private struct ResolutionControl: View {
                     .foregroundStyle(.red)
             }
         }
-        .disabled(display.isMirrored)
     }
 
-    /// 候補 1 つ分のボタン。左ほど文字が大きく、右ほど小さい。
-    private func stepButton(_ option: ResolutionOption, index: Int) -> some View {
-        let isCurrent = display.isCurrent(option)
-        let count = display.recommendedResolutions.count
-        let fontSize = count > 1
-            ? 17 - 8 * Double(index) / Double(count - 1)
-            : 13
-        let label = option.isDefault
-            ? String(localized: "\(option.text) (Default)")
-            : option.text
-        return Button {
-            store.setResolution(option, for: display)
-        } label: {
-            VStack(spacing: 1) {
-                Text(verbatim: "Aa")
-                    .font(.system(size: fontSize, weight: .medium))
-                    .frame(height: 22)
-                Circle()
-                    .frame(width: 3, height: 3)
-                    .opacity(option.isDefault ? 0.6 : 0)
+    private var selection: Binding<String> {
+        Binding(
+            get: { display.listedResolutions.first { display.isCurrent($0) }?.id ?? "" },
+            set: { id in
+                guard let option = display.listedResolutions.first(where: { $0.id == id }) else { return }
+                store.setResolution(option, for: display)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 3)
-            .foregroundStyle(isCurrent ? Color.white : Color.primary)
-            .background(
-                isCurrent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
-                in: RoundedRectangle(cornerRadius: 6)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        )
     }
 
-    /// 今の解像度を表示し、押すとすべての解像度から選べるメニュー。
-    private var allResolutionsMenu: some View {
-        Menu {
-            ForEach(display.resolutions.reversed()) { option in
-                Button {
-                    store.setResolution(option, for: display)
-                } label: {
-                    if display.isCurrent(option) {
-                        Label(option.text, systemImage: "checkmark")
-                    } else {
-                        Text(verbatim: option.text)
-                    }
-                }
-            }
-        } label: {
-            Text(verbatim: display.pointResolutionText)
-                .font(.caption.monospacedDigit())
+    /// 例: 「1920×1080(FHD)」「2560×1440(WQHD)」「3024×1964(Default)」。
+    private func label(for option: ResolutionOption) -> String {
+        var notes: [String] = []
+        if !display.isBuiltin, let name = option.standardName {
+            notes.append(name)
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-        .accessibilityLabel(Text("Resolution"))
+        if option.isDefault {
+            notes.append(String(localized: "Default"))
+        }
+        let size = option.sizeText(isBuiltin: display.isBuiltin)
+        guard !notes.isEmpty else { return size }
+        return "\(size)(\(notes.joined(separator: String(localized: ", "))))"
     }
 }
 

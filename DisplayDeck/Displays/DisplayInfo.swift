@@ -21,8 +21,8 @@ nonisolated struct DisplayInfo: Identifiable, Equatable, Sendable {
     let originX: Int
     /// 選べる解像度すべて（幅の狭い順）。
     var resolutions: [ResolutionOption] = []
-    /// 横一列に出す解像度（最大 5 つ、幅の狭い順）。
-    var recommendedResolutions: [ResolutionOption] = []
+    /// 選択欄に出す解像度（幅の狭い順）。
+    var listedResolutions: [ResolutionOption] = []
 
     /// 今の解像度が、選択肢のこの項目かどうか。
     func isCurrent(_ option: ResolutionOption) -> Bool {

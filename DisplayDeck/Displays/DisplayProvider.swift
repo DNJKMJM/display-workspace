@@ -42,8 +42,9 @@ enum DisplayProvider {
             refreshRate: mode?.refreshRate ?? 0,
             originX: Int(bounds.origin.x),
             resolutions: resolutions,
-            recommendedResolutions: ResolutionSelector.recommended(
+            listedResolutions: ResolutionSelector.listed(
                 from: resolutions,
+                isBuiltin: CGDisplayIsBuiltin(id) != 0,
                 currentWidth: pointWidth,
                 currentHeight: pointHeight
             )

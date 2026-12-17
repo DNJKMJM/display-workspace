@@ -15,7 +15,11 @@ struct ResolutionSelectorTests {
     }
 
     private func option(_ width: Int, _ height: Int, hiDPI: Bool = true, isDefault: Bool = false) -> ResolutionOption {
-        ResolutionOption(modeID: Int32(width), width: width, height: height, isHiDPI: hiDPI, isDefault: isDefault)
+        ResolutionOption(
+            modeID: Int32(width), width: width, height: height,
+            pixelWidth: hiDPI ? width * 2 : width, pixelHeight: hiDPI ? height * 2 : height,
+            isDefault: isDefault
+        )
     }
 
     // MARK: - options
@@ -25,7 +29,7 @@ struct ResolutionSelectorTests {
             from: [mode(1, 2560, 1440, hiDPI: false), mode(2, 2560, 1440), mode(3, 1920, 1080)],
             currentRefreshRate: 60
         )
-        #expect(options.map(\.text) == ["1920 × 1080", "2560 × 1440"])
+        #expect(options.map(\.id) == ["1920x1080", "2560x1440"])
         #expect(options.last?.modeID == 2)
         #expect(options.last?.isHiDPI == true)
     }
@@ -56,93 +60,108 @@ struct ResolutionSelectorTests {
         #expect(options.first?.isDefault == true)
     }
 
-    // MARK: - recommended
+    // MARK: - listed
 
-    @Test func recommendedShowsAllWhenFiveOrFewer() {
-        // MacBook Pro 14 インチ相当。縦横比の違う 16:10 のモードは外す。
+    private func widths(_ options: [ResolutionOption]) -> [Int] { options.map(\.width) }
+
+    @Test func listedShowsOnlyNamedAndDefaultOnExternal() {
+        // 4K の外付けモニター相当。縦横比の違う 1600 × 1200 などは外す。
+        let options = [
+            option(960, 540), option(1024, 576), option(1280, 720), option(1504, 846),
+            option(1600, 900), option(1920, 1080, isDefault: true), option(2304, 1296),
+            option(2560, 1440), option(3008, 1692), option(3360, 1890, hiDPI: false),
+            option(3840, 2160, hiDPI: false),
+            option(1600, 1200, hiDPI: false), option(1280, 1024, hiDPI: false),
+        ].sorted { ($0.width, $0.height) < ($1.width, $1.height) }
+
+        let result = ResolutionSelector.listed(from: options, isBuiltin: false, currentWidth: 2560, currentHeight: 1440)
+
+        #expect(widths(result) == [1280, 1600, 1920, 2560, 3840])
+        #expect(result.allSatisfy { $0.standardName != nil })
+    }
+
+    @Test func listedKeepsUnnamedDefaultAndCurrent() {
+        // デフォルトと今の解像度は、呼び名が無くても必ず出す。
+        let options = [
+            option(1280, 720), option(1920, 1080), option(2304, 1296, isDefault: true),
+            option(3008, 1692), option(3840, 2160, hiDPI: false),
+        ]
+
+        let result = ResolutionSelector.listed(from: options, isBuiltin: false, currentWidth: 3008, currentHeight: 1692)
+
+        #expect(widths(result) == [1280, 1920, 2304, 3008, 3840])
+    }
+
+    @Test func listedShowsAllSameAspectOnBuiltin() {
+        // MacBook Pro 14 インチ相当。呼び名が無いので全部出す。16:10 のモードは外す。
         let options = [
             option(1024, 665), option(1147, 745), option(1352, 878),
             option(1512, 982, isDefault: true), option(1800, 1169),
             option(1280, 800), option(1440, 900),
         ].sorted { $0.width < $1.width }
 
-        let result = ResolutionSelector.recommended(from: options, currentWidth: 1512, currentHeight: 982)
+        let result = ResolutionSelector.listed(from: options, isBuiltin: true, currentWidth: 1512, currentHeight: 982)
 
-        #expect(result.map(\.width) == [1024, 1147, 1352, 1512, 1800])
+        #expect(widths(result) == [1024, 1147, 1352, 1512, 1800])
     }
 
-    @Test func recommendedPrefersCommonSizesOn4K() {
-        // 4K の外付けモニター相当。3200・3360・3840 は通常表示のみ。
-        let options = [
-            option(960, 540), option(1024, 576), option(1152, 648), option(1280, 720),
-            option(1344, 756, hiDPI: false), option(1504, 846), option(1600, 900), option(1680, 945),
-            option(1920, 1080, isDefault: true), option(2048, 1152), option(2304, 1296),
-            option(2560, 1440), option(3008, 1692), option(3200, 1800, hiDPI: false),
-            option(3360, 1890, hiDPI: false), option(3840, 2160, hiDPI: false),
-            option(1600, 1200, hiDPI: false), option(1280, 1024, hiDPI: false),
-        ].sorted { ($0.width, $0.height) < ($1.width, $1.height) }
+    @Test func listedShowsAllWhenExternalHasFewNamed() {
+        // 呼び名のある解像度が 1 つしか無い外付けでは、選ぶ余地を残すため全部出す。
+        let options = [option(1504, 846), option(1920, 1080, isDefault: true), option(2304, 1296)]
 
-        let result = ResolutionSelector.recommended(from: options, currentWidth: 2560, currentHeight: 1440)
+        let result = ResolutionSelector.listed(from: options, isBuiltin: false, currentWidth: 1920, currentHeight: 1080)
 
-        #expect(result.map(\.width) == [1280, 1920, 2560, 3008, 3840])
-        #expect(result.count { $0.isDefault } == 1)
+        #expect(widths(result) == [1504, 1920, 2304])
     }
 
-    @Test func recommendedWorksOnUltrawide() {
-        // 3440 × 1440 のウルトラワイド相当。デフォルトは本来の解像度（通常表示）。
-        // 16:9 のモード（1920 × 1080 など）は縦横比が違うので外す。
+    @Test func listedWorksOnUltrawide() {
+        // 3440 × 1440 のウルトラワイド相当。16:9 のモードは縦横比が違うので外す。
         let options = [
-            option(1720, 720), option(2560, 1080, hiDPI: false), option(2752, 1152, hiDPI: false),
-            option(3008, 1260, hiDPI: false), option(3200, 1340, hiDPI: false),
+            option(1720, 720), option(2560, 1080, hiDPI: false), option(3008, 1260, hiDPI: false),
             option(3440, 1440, hiDPI: false, isDefault: true),
             option(1920, 1080, hiDPI: false), option(2560, 1440, hiDPI: false),
         ].sorted { ($0.width, $0.height) < ($1.width, $1.height) }
 
-        let result = ResolutionSelector.recommended(from: options, currentWidth: 3440, currentHeight: 1440)
+        let result = ResolutionSelector.listed(from: options, isBuiltin: false, currentWidth: 3440, currentHeight: 1440)
 
-        #expect(result.count == 5)
-        #expect(result.contains { $0.width == 2560 && $0.height == 1080 })
-        #expect(result.last?.width == 3440)
-        #expect(result.allSatisfy { Double($0.width) / Double($0.height) > 2.3 })
+        #expect(result.map(\.standardName) == ["UWFHD", "UWQHD"])
     }
 
-    @Test func recommendedWorksOnSuperUltrawide() {
+    @Test func listedWorksOnSuperUltrawide() {
         // 5120 × 1440（32:9）相当。
         let options = [
             option(2560, 720), option(3840, 1080, hiDPI: false), option(5120, 1440, hiDPI: false, isDefault: true),
             option(2560, 1440, hiDPI: false), option(1920, 1080, hiDPI: false),
         ].sorted { ($0.width, $0.height) < ($1.width, $1.height) }
 
-        let result = ResolutionSelector.recommended(from: options, currentWidth: 5120, currentHeight: 1440)
+        let result = ResolutionSelector.listed(from: options, isBuiltin: false, currentWidth: 5120, currentHeight: 1440)
 
-        #expect(result.map(\.text) == ["2560 × 720", "3840 × 1080", "5120 × 1440"])
+        #expect(result.map(\.standardName) == ["DFHD", "DQHD"])
     }
 
-    @Test func recommendedNeverExceedsFiveAndKeepsDefault() {
-        // 広く使われている解像度が多いモニターでも 5 つに収め、デフォルトは必ず残す。
-        let options = [
-            option(1280, 800), option(1440, 900, isDefault: true), option(1680, 1050),
-            option(1920, 1200), option(2560, 1600), option(2880, 1800), option(3840, 2400),
-        ]
-
-        let result = ResolutionSelector.recommended(from: options, currentWidth: 1440, currentHeight: 900)
-
-        #expect(result.count == 5)
-        #expect(result.contains { $0.isDefault })
-        #expect(result.map(\.width) == result.map(\.width).sorted())
-    }
-
-    @Test func recommendedUsesCurrentWhenNoDefault() {
+    @Test func listedUsesCurrentWhenNoDefault() {
         let options = [option(1280, 720), option(1920, 1080)]
 
-        let result = ResolutionSelector.recommended(from: options, currentWidth: 1920, currentHeight: 1080)
+        let result = ResolutionSelector.listed(from: options, isBuiltin: false, currentWidth: 1920, currentHeight: 1080)
 
-        #expect(result.map(\.width) == [1280, 1920])
+        #expect(widths(result) == [1280, 1920])
     }
 
-    @Test func recommendedIsEmptyWhenNothingMatches() {
-        #expect(ResolutionSelector.recommended(from: [], currentWidth: 1920, currentHeight: 1080).isEmpty)
+    @Test func listedIsEmptyWhenNothingMatches() {
+        #expect(ResolutionSelector.listed(from: [], isBuiltin: false, currentWidth: 1920, currentHeight: 1080).isEmpty)
         // デフォルトの目印が無く、今の解像度も一覧に無い。
-        #expect(ResolutionSelector.recommended(from: [option(1280, 720)], currentWidth: 800, currentHeight: 600).isEmpty)
+        #expect(ResolutionSelector.listed(from: [option(1280, 720)], isBuiltin: false, currentWidth: 800, currentHeight: 600).isEmpty)
+    }
+
+    // MARK: - 表記
+
+    @Test func sizeTextUsesPointsOnExternalAndPixelsOnBuiltin() {
+        let fhd = option(1920, 1080)
+        #expect(fhd.sizeText(isBuiltin: false) == "1920×1080")
+        #expect(fhd.standardName == "FHD")
+
+        let builtin = option(1512, 982)
+        #expect(builtin.sizeText(isBuiltin: true) == "3024×1964")
+        #expect(builtin.standardName == nil)
     }
 }
