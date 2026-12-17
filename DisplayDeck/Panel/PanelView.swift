@@ -122,10 +122,14 @@ struct DisplayRow: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: display.name)
-                    .font(.body.weight(.medium))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                HStack(spacing: 6) {
+                    Text(verbatim: display.name)
+                        .font(.body.weight(.medium))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 0)
+                    PowerButton(display: display, store: store)
+                }
 
                 HStack(spacing: 4) {
                     if display.isBuiltin {
@@ -136,30 +140,50 @@ struct DisplayRow: View {
                     if display.isMain {
                         Badge("Main")
                     }
-                    if display.isMirrored {
+                    if display.isMirrored, !isOff {
                         Badge("Mirrored")
+                    }
+                    if isOff {
+                        Badge("Off")
                     }
                 }
 
-                Text(detailText)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                // オフの間は、解像度と明るさを出さない（ミラーの相手の値になっていて、操作もできない）。
+                if !isOff {
+                    Text(detailText)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                if !display.resolutions.isEmpty {
-                    ResolutionControl(display: display, store: store)
-                        .padding(.top, 4)
+                    if !display.resolutions.isEmpty {
+                        ResolutionControl(display: display, store: store)
+                            .padding(.top, 4)
+                    }
+
+                    if hasBrightnessState {
+                        BrightnessControl(display: display, store: store)
+                    }
                 }
 
-                if store.brightness[display.id] != nil
-                    || store.brightnessUnsupportedDisplayIDs.contains(display.id) {
-                    BrightnessControl(display: display, store: store)
+                if store.powerFailedDisplayIDs.contains(display.id) {
+                    Text("Couldn’t turn the display on or off")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
                 }
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    private var isOff: Bool {
+        store.offDisplayIDs.contains(display.id)
+    }
+
+    /// 明るさを変えられるか・変えられないかが分かっている（外付けを調べている途中ではない）。
+    private var hasBrightnessState: Bool {
+        store.brightness[display.id] != nil
+            || store.brightnessUnsupportedDisplayIDs.contains(display.id)
     }
 
     private var detailText: String {
@@ -228,6 +252,46 @@ private struct ResolutionControl: View {
         let size = option.sizeText(isBuiltin: display.isBuiltin)
         guard !notes.isEmpty else { return size }
         return "\(size)(\(notes.joined(separator: String(localized: ", "))))"
+    }
+}
+
+/// 画面のオン/オフのボタン。
+private struct PowerButton: View {
+    let display: DisplayInfo
+    let store: DisplayStore
+
+    private var isOff: Bool {
+        store.offDisplayIDs.contains(display.id)
+    }
+
+    private var isEnabled: Bool {
+        isOff || store.canTurnOff(display)
+    }
+
+    var body: some View {
+        Button {
+            store.setPower(on: isOff, for: display)
+        } label: {
+            Image(systemName: "power")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(isOff || !isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+                .frame(width: 22, height: 22)
+                .background(
+                    isOff || !isEnabled ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color.accentColor),
+                    in: Circle()
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .help(helpText)
+        .accessibilityLabel(isOff ? Text("Turn On") : Text("Turn Off"))
+    }
+
+    private var helpText: LocalizedStringKey {
+        if isOff { return "Turn On" }
+        if store.isInOtherMirror(display) { return "Unavailable while mirroring" }
+        if !store.canTurnOff(display) { return "The last display that is on can’t be turned off" }
+        return "Turn Off"
     }
 }
 

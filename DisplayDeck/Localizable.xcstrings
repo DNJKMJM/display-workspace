@@ -111,6 +111,17 @@
         }
       }
     },
+    "Couldn’t turn the display on or off" : {
+      "comment" : "オン/オフの切り替えに失敗したとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン/オフを切り替えられませんでした"
+          }
+        }
+      }
+    },
     "Default" : {
       "comment" : "デフォルトの解像度に添える言葉。例: 1920×1080(FHD, Default)",
       "localizations" : {
@@ -218,6 +229,17 @@
         }
       }
     },
+    "Off" : {
+      "comment" : "オフにしている画面のラベル",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        }
+      }
+    },
     "Quit DisplayDeck" : {
       "comment" : "終了ボタン",
       "localizations" : {
@@ -240,8 +262,41 @@
         }
       }
     },
+    "The last display that is on can’t be turned off" : {
+      "comment" : "オフのボタンが押せない理由",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点いている最後の画面はオフにできません"
+          }
+        }
+      }
+    },
+    "Turn Off" : {
+      "comment" : "画面のオン/オフのボタン",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにする"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "comment" : "画面のオン/オフのボタン",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにする"
+          }
+        }
+      }
+    },
     "Unavailable while mirroring" : {
-      "comment" : "ミラーリング中で倍率を変えられないとき",
+      "comment" : "ミラーリング中で、倍率の変更やオフができないとき",
       "localizations" : {
         "ja" : {
           "stringUnit" : {

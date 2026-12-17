@@ -1,6 +1,6 @@
 import Foundation
 
-/// DDC/CI（モニターに命令を送る規格）の明るさの命令を組み立て、返事を読み解く。
+/// DDC/CI（モニターに命令を送る規格）の明るさ・電源の命令を組み立て、返事を読み解く。
 /// 通信はしない計算だけの部分。
 nonisolated enum DDCPacket {
     /// モニターの I2C アドレス。
@@ -9,6 +9,13 @@ nonisolated enum DDCPacket {
     static let dataAddress: UInt32 = 0x51
     /// 明るさを表す番号（VCP コード）。
     static let brightnessCode: UInt8 = 0x10
+    /// 電源の状態を表す番号（VCP コード）。
+    static let powerCode: UInt8 = 0xD6
+    /// 電源の値: オン。
+    static let powerOn = 1
+    /// 電源の値: スタンバイ。完全なオフ（4・5）は、本体のボタンを押すまで
+    /// 命令を受け付けなくなるモニターがあるので使わない。
+    static let powerStandby = 2
     /// 返事の長さ。
     static let replyLength = 11
 
@@ -19,8 +26,17 @@ nonisolated enum DDCPacket {
 
     /// 「明るさをこの値にして」の命令。
     static func writeBrightnessRequest(value: Int) -> [UInt8] {
+        writeRequest(code: brightnessCode, value: value)
+    }
+
+    /// 「電源をオンにして」「スタンバイにして」の命令。
+    static func writePowerRequest(on: Bool) -> [UInt8] {
+        writeRequest(code: powerCode, value: on ? powerOn : powerStandby)
+    }
+
+    private static func writeRequest(code: UInt8, value: Int) -> [UInt8] {
         let value = UInt16(clamping: max(value, 0))
-        return withChecksum([0x84, 0x03, brightnessCode, UInt8(value >> 8), UInt8(value & 0xFF)])
+        return withChecksum([0x84, 0x03, code, UInt8(value >> 8), UInt8(value & 0xFF)])
     }
 
     /// 返事から、今の値と最大値を取り出す。明るさの返事として読めなければ nil。
