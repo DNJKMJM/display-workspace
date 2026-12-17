@@ -5,6 +5,8 @@ import Observation
 @Observable
 final class DisplayStore {
     private(set) var displays: [DisplayInfo] = []
+    /// 解像度の切り替えに失敗したディスプレイ。次に成功するか構成が変わるまで残す。
+    private(set) var failedDisplayIDs: Set<CGDirectDisplayID> = []
 
     @ObservationIgnored private var observer: NSObjectProtocol?
     @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
@@ -31,6 +33,17 @@ final class DisplayStore {
         if latest != displays {
             displays = latest
         }
+    }
+
+    /// 解像度を切り替える。失敗したら画面は元のままで、失敗したことだけ覚えておく。
+    func setResolution(_ option: ResolutionOption, for display: DisplayInfo) {
+        guard !display.isCurrent(option) else { return }
+        if DisplayProvider.setResolution(option, for: display.id) {
+            failedDisplayIDs.remove(display.id)
+        } else {
+            failedDisplayIDs.insert(display.id)
+        }
+        refresh()
     }
 
     private func scheduleRefresh() {

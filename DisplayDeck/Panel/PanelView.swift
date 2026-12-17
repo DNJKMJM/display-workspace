@@ -15,7 +15,7 @@ struct PanelView: View {
                     .padding(.vertical, 24)
             } else {
                 ForEach(store.displays) { display in
-                    DisplayRow(display: display)
+                    DisplayRow(display: display, store: store)
                     Divider()
                 }
             }
@@ -54,6 +54,7 @@ struct PanelView: View {
 /// ディスプレイ 1 台分の行。
 struct DisplayRow: View {
     let display: DisplayInfo
+    let store: DisplayStore
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -87,12 +88,16 @@ struct DisplayRow: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if !display.resolutions.isEmpty {
+                    ResolutionControl(display: display, store: store)
+                        .padding(.top, 4)
+                }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
     }
 
     private var detailText: String {
@@ -104,6 +109,103 @@ struct DisplayRow: View {
             parts.append(refreshRate)
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// 倍率（解像度）を選ぶ操作。横一列の候補と、すべての解像度から選ぶメニュー。
+private struct ResolutionControl: View {
+    let display: DisplayInfo
+    let store: DisplayStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                ForEach(Array(display.recommendedResolutions.enumerated()), id: \.element.id) { index, option in
+                    stepButton(option, index: index)
+                }
+            }
+
+            HStack(spacing: 4) {
+                Text("Larger Text")
+                Spacer(minLength: 4)
+                allResolutionsMenu
+                Spacer(minLength: 4)
+                Text("More Space")
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+
+            if display.isMirrored {
+                Text("Unavailable while mirroring")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else if store.failedDisplayIDs.contains(display.id) {
+                Text("Couldn’t change the resolution")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+            }
+        }
+        .disabled(display.isMirrored)
+    }
+
+    /// 候補 1 つ分のボタン。左ほど文字が大きく、右ほど小さい。
+    private func stepButton(_ option: ResolutionOption, index: Int) -> some View {
+        let isCurrent = display.isCurrent(option)
+        let count = display.recommendedResolutions.count
+        let fontSize = count > 1
+            ? 17 - 8 * Double(index) / Double(count - 1)
+            : 13
+        let label = option.isDefault
+            ? String(localized: "\(option.text) (Default)")
+            : option.text
+        return Button {
+            store.setResolution(option, for: display)
+        } label: {
+            VStack(spacing: 1) {
+                Text(verbatim: "Aa")
+                    .font(.system(size: fontSize, weight: .medium))
+                    .frame(height: 22)
+                Circle()
+                    .frame(width: 3, height: 3)
+                    .opacity(option.isDefault ? 0.6 : 0)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 3)
+            .foregroundStyle(isCurrent ? Color.white : Color.primary)
+            .background(
+                isCurrent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
+                in: RoundedRectangle(cornerRadius: 6)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+
+    /// 今の解像度を表示し、押すとすべての解像度から選べるメニュー。
+    private var allResolutionsMenu: some View {
+        Menu {
+            ForEach(display.resolutions.reversed()) { option in
+                Button {
+                    store.setResolution(option, for: display)
+                } label: {
+                    if display.isCurrent(option) {
+                        Label(option.text, systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: option.text)
+                    }
+                }
+            }
+        } label: {
+            Text(verbatim: display.pointResolutionText)
+                .font(.caption.monospacedDigit())
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel(Text("Resolution"))
     }
 }
 

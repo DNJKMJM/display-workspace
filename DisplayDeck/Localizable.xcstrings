@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ (Default)" : {
+      "comment" : "デフォルトの解像度。例: 1920 × 1080 (Default)",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（デフォルト）"
+          }
+        }
+      }
+    },
     "%@ px" : {
       "comment" : "実ピクセルの解像度。例: 3024 × 1964 px",
       "localizations" : {
@@ -19,6 +30,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内蔵"
+          }
+        }
+      }
+    },
+    "Couldn’t change the resolution" : {
+      "comment" : "解像度の切り替えに失敗したとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解像度を変更できませんでした"
           }
         }
       }
@@ -60,6 +82,17 @@
         }
       }
     },
+    "Larger Text" : {
+      "comment" : "倍率の候補の左端",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字を拡大"
+          }
+        }
+      }
+    },
     "Looks like %@" : {
       "comment" : "見かけの大きさ。例: Looks like 1512 × 982",
       "localizations" : {
@@ -93,6 +126,17 @@
         }
       }
     },
+    "More Space" : {
+      "comment" : "倍率の候補の右端",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースを拡大"
+          }
+        }
+      }
+    },
     "No displays found" : {
       "comment" : "ディスプレイが 1 台も見つからないとき",
       "localizations" : {
@@ -111,6 +155,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DisplayDeck を終了"
+          }
+        }
+      }
+    },
+    "Resolution" : {
+      "comment" : "すべての解像度から選ぶメニューの読み上げ用",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解像度"
+          }
+        }
+      }
+    },
+    "Unavailable while mirroring" : {
+      "comment" : "ミラーリング中で倍率を変えられないとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミラーリング中は変更できません"
           }
         }
       }

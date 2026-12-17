@@ -19,6 +19,15 @@ nonisolated struct DisplayInfo: Identifiable, Equatable, Sendable {
     let refreshRate: Double
     /// 画面の左端の座標。並び順に使う。
     let originX: Int
+    /// 選べる解像度すべて（幅の狭い順）。
+    var resolutions: [ResolutionOption] = []
+    /// 横一列に出す解像度（最大 5 つ、幅の狭い順）。
+    var recommendedResolutions: [ResolutionOption] = []
+
+    /// 今の解像度が、選択肢のこの項目かどうか。
+    func isCurrent(_ option: ResolutionOption) -> Bool {
+        option.width == pointWidth && option.height == pointHeight
+    }
 
     var pixelResolutionText: String {
         "\(pixelWidth) × \(pixelHeight)"

@@ -2,14 +2,14 @@
 
 A menu bar app for macOS that lets you control what each connected display shows, from a single panel.
 
-> **Status: early development.** Only the foundation exists so far: the menu bar icon, the panel, and the list of connected displays. The features below marked "planned" are not implemented yet.
+> **Status: early development.** The features below marked "planned" are not implemented yet.
 
 ## Features
 
 - [x] Menu bar icon with a panel (no Dock icon)
 - [x] Lists every connected display: name, resolution, built-in or external
 - [x] Updates automatically when a display is connected or disconnected
-- [ ] Change the scaling (resolution) of each display — planned
+- [x] Change the scaling (resolution) of each display
 - [ ] Adjust the brightness of each display (built-in and external via DDC) — planned
 - [ ] Turn each display on and off — planned
 - [ ] Workspaces: choose which display shows which workspace, and swap displays — planned
@@ -55,17 +55,17 @@ xcodebuild -project DisplayDeck.xcodeproj -scheme DisplayDeck -derivedDataPath b
 
 Mac につないだ複数のディスプレイの表示を、メニューバーのパネルから切り替えるアプリです。
 
-> **開発の初期段階です。** いま動くのは土台（メニューバーのアイコン・パネル・接続中のディスプレイの一覧）だけです。
+> **開発の初期段階です。** 「これから作るもの」はまだ動きません。
 
 ### できること
 
 - メニューバーのアイコンからパネルを開く（Dock にアイコンは出ません）
 - 接続中のディスプレイの名前・解像度・内蔵か外付けかを一覧で表示
 - ディスプレイを抜き差しすると一覧が自動で更新される
+- 画面ごとの倍率（解像度）の変更
 
 ### これから作るもの
 
-- 画面ごとの倍率（解像度）の変更
 - 画面ごとの明るさの調整（内蔵と、DDC 対応の外付け）
 - 画面ごとのオン・オフ
 - ワークスペース（どの画面に何を出すかを選ぶ・画面同士の中身を入れ替える）
