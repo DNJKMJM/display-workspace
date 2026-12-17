@@ -1,0 +1,120 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ px" : {
+      "comment" : "実ピクセルの解像度。例: 3024 × 1964 px",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ px"
+          }
+        }
+      }
+    },
+    "Built-in" : {
+      "comment" : "内蔵ディスプレイのラベル",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵"
+          }
+        }
+      }
+    },
+    "Display %@" : {
+      "comment" : "モニター名が取れないときの名前。%@ はディスプレイ ID",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスプレイ %@"
+          }
+        }
+      }
+    },
+    "DisplayDeck" : {
+      "comment" : "アプリ名（メニューバーのアイコンの読み上げ用）",
+      "shouldTranslate" : false
+    },
+    "Displays" : {
+      "comment" : "パネルの見出し",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスプレイ"
+          }
+        }
+      }
+    },
+    "External" : {
+      "comment" : "外付けディスプレイのラベル",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外付け"
+          }
+        }
+      }
+    },
+    "Looks like %@" : {
+      "comment" : "見かけの大きさ。例: Looks like 1512 × 982",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示 %@"
+          }
+        }
+      }
+    },
+    "Main" : {
+      "comment" : "メインディスプレイのラベル",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メイン"
+          }
+        }
+      }
+    },
+    "Mirrored" : {
+      "comment" : "ミラーリング中のラベル",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミラーリング"
+          }
+        }
+      }
+    },
+    "No displays found" : {
+      "comment" : "ディスプレイが 1 台も見つからないとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスプレイが見つかりません"
+          }
+        }
+      }
+    },
+    "Quit DisplayDeck" : {
+      "comment" : "終了ボタン",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DisplayDeck を終了"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
