@@ -15,11 +15,14 @@ struct DisplayDeckApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var displayStore: DisplayStore?
+    private var nightShiftStore: NightShiftStore?
     private var statusItemController: StatusItemController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let store = DisplayStore()
+        let nightShift = NightShiftStore()
         displayStore = store
-        statusItemController = StatusItemController(displayStore: store)
+        nightShiftStore = nightShift
+        statusItemController = StatusItemController(displayStore: store, nightShiftStore: nightShift)
     }
 }

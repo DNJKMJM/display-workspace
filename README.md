@@ -11,12 +11,19 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Updates automatically when a display is connected or disconnected
 - [x] Change the scaling (resolution) of each display
 - [x] Adjust the brightness of the built-in display
-- [ ] Adjust the brightness of external displays (via DDC) — planned
+- [x] Adjust the brightness of external displays via DDC/CI (needs a monitor and a connection that pass DDC commands; many docks and adapters do not)
+- [x] Night Shift: on/off and color temperature
 - [ ] Turn each display on and off — planned
 - [ ] Workspaces: choose which display shows which workspace, and swap displays — planned
 - [ ] Presets — planned
 
 DisplayDeck does not tile your windows, does not require disabling SIP, and does not depend on other tools.
+
+### Known limitations
+
+- External brightness (DDC/CI) has not been verified on real hardware yet: the development machine has no monitor that answers DDC/CI. Displays that do not answer are shown as unsupported.
+- With two or more external displays, external brightness is disabled for all of them (the app cannot yet tell which DDC channel belongs to which display).
+- Tested only on macOS 26. macOS 14 and 15 build but are untested.
 
 ## Requirements
 
@@ -65,15 +72,22 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - ディスプレイを抜き差しすると一覧が自動で更新される
 - 画面ごとの倍率（解像度）の変更
 - 内蔵ディスプレイの明るさの調整
+- 外付けディスプレイの明るさの調整（DDC/CI に対応したモニターで、命令が届く接続のときだけ。ドッキングステーションや変換アダプタ経由では使えないことが多い）
+- Night Shift のオン/オフと強さ
 
 ### これから作るもの
 
-- 外付けディスプレイの明るさの調整（DDC 対応のモニター）
 - 画面ごとのオン・オフ
 - ワークスペース（どの画面に何を出すかを選ぶ・画面同士の中身を入れ替える）
 - プリセット
 
 ウィンドウを自動で並べる機能（タイル表示）はありません。SIP をオフにする必要はなく、ほかのツールにも依存しません。
+
+### 分かっている制限
+
+- 外付けの明るさ（DDC/CI）は、実機での動作をまだ確かめられていません（開発機に DDC/CI に応答するモニターが無いため）。応答しないモニターは「変更できない」と表示されます。
+- 外付けが 2 台以上のときは、外付けの明るさはすべて無効になります（どの DDC の出口がどのモニターかを、まだ見分けられないため）。
+- 動作を確かめたのは macOS 26 だけです。macOS 14・15 はビルド対象ですが未確認です。
 
 ### 動作環境
 
