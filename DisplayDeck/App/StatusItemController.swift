@@ -20,9 +20,15 @@ final class StatusItemController: NSObject {
         )
 
         if let button = statusItem.button {
+            // モニターの手前に MacBook が重なった記号は macOS 15 以降にしか無い。
+            // 無い OS では nil が返るので、モニター 2 枚の記号に切り替える。
+            let description = String(localized: "DisplayDeck")
             let image = NSImage(
+                systemSymbolName: "desktopcomputer.and.macbook",
+                accessibilityDescription: description
+            ) ?? NSImage(
                 systemSymbolName: "display.2",
-                accessibilityDescription: String(localized: "DisplayDeck")
+                accessibilityDescription: description
             )
             image?.isTemplate = true
             button.image = image
