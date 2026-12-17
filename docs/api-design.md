@@ -16,6 +16,8 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `ModeCandidate` / `ResolutionOption` | `Displays/` | 表示モード 1 つ分と、パネルで選べる解像度 1 つ分（値型） |
 | `ResolutionSelector` | `Displays/` | 表示モードの一覧から、選択欄に出す解像度を選ぶ計算と、規格の呼び名の表。macOS の API に触らない |
 | `DisplayStore` | `Displays/` | 一覧を保持して SwiftUI に見せる。構成変更の通知を受けて作り直す。解像度の切り替えの入口（`setResolution`）、明るさの保持・設定（`brightness` / `setBrightness`）・パネルを開いている間の読み直し、失敗したディスプレイの記録 |
+| `PrivateAPI.DDC` | `PrivateAPI/` | 外付けモニターの明るさ（DDC/CI）。外には `externalServices` / `readBrightness` / `writeBrightness` だけを見せる。メインスレッド以外から呼ぶ |
+| `DDCPacket` | `PrivateAPI/` | DDC/CI の明るさの命令の組み立てと、返事の読み解き。通信しない計算 |
 | `Brightness` | `Displays/` | 明るさの値（0〜1）を範囲に収める・「75%」の形にする計算 |
 | `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`BrightnessControl` が明るさのスライダー |
 | `PrivateAPI.DisplayServicesBrightness` | `PrivateAPI/` | 内蔵ディスプレイの明るさ。外には `canChange` / `brightness(of:)` / `setBrightness(_:of:)` の 3 つだけを見せる |
@@ -44,6 +46,9 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `DisplayServicesCanChangeBrightness(CGDirectDisplayID) -> Bool` | DisplayServices.framework（非公開） | そのディスプレイの明るさを変えられるか | 26.7 |
 | `DisplayServicesGetBrightness(CGDirectDisplayID, Float*) -> Int32` | 同上 | 今の明るさ（0〜1）。成功は 0 | 26.7 |
 | `DisplayServicesSetBrightness(CGDirectDisplayID, Float) -> Int32` | 同上 | 明るさの設定（0〜1）。成功は 0 | 26.7 |
+| `IOAVServiceCreateWithService(CFAllocator?, io_service_t) -> IOAVService` | IOKit.framework（公開フレームワークの中の非公開関数） | 外付けモニターへの出口（IORegistry の `DCPAVServiceProxy` のうち `Location` が `External` のもの）を開く | 26.7（開けることまで） |
+| `IOAVServiceWriteI2C(service, 0x37, 0x51, バイト列, 長さ) -> IOReturn` | 同上 | DDC/CI の命令を送る | 26.7（届かない接続で失敗が返ることまで。届く接続では未確認） |
+| `IOAVServiceReadI2C(service, 0x37, 0x51, バッファ, 長さ) -> IOReturn` | 同上 | DDC/CI の返事を読む | 同上 |
 
 非公開 API を足すときの決まり:
 

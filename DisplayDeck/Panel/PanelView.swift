@@ -94,12 +94,9 @@ struct DisplayRow: View {
                         .padding(.top, 4)
                 }
 
-                if store.brightness[display.id] != nil {
+                if store.brightness[display.id] != nil
+                    || store.brightnessUnsupportedDisplayIDs.contains(display.id) {
                     BrightnessControl(display: display, store: store)
-                } else if display.isBuiltin {
-                    Text("Brightness isn’t available on this Mac")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)
@@ -182,6 +179,10 @@ private struct BrightnessControl: View {
     let display: DisplayInfo
     let store: DisplayStore
 
+    private var isSupported: Bool {
+        store.brightness[display.id] != nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
@@ -193,13 +194,21 @@ private struct BrightnessControl: View {
                 }
                 .labelsHidden()
                 .controlSize(.small)
-                Text(verbatim: Brightness.percentText(store.brightness[display.id] ?? 0))
+                Text(verbatim: isSupported ? Brightness.percentText(store.brightness[display.id] ?? 0) : "–")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: 36, alignment: .trailing)
             }
+            .disabled(!isSupported)
 
-            if store.brightnessFailedDisplayIDs.contains(display.id) {
+            if !isSupported {
+                Text(display.isBuiltin
+                    ? "Brightness isn’t available on this Mac"
+                    : "Brightness can’t be changed on this display or connection")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if store.brightnessFailedDisplayIDs.contains(display.id) {
                 Text("Couldn’t change the brightness")
                     .font(.caption2)
                     .foregroundStyle(.red)
