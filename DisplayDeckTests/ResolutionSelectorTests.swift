@@ -88,6 +88,36 @@ struct ResolutionSelectorTests {
         #expect(result.count { $0.isDefault } == 1)
     }
 
+    @Test func recommendedWorksOnUltrawide() {
+        // 3440 × 1440 のウルトラワイド相当。デフォルトは本来の解像度（通常表示）。
+        // 16:9 のモード（1920 × 1080 など）は縦横比が違うので外す。
+        let options = [
+            option(1720, 720), option(2560, 1080, hiDPI: false), option(2752, 1152, hiDPI: false),
+            option(3008, 1260, hiDPI: false), option(3200, 1340, hiDPI: false),
+            option(3440, 1440, hiDPI: false, isDefault: true),
+            option(1920, 1080, hiDPI: false), option(2560, 1440, hiDPI: false),
+        ].sorted { ($0.width, $0.height) < ($1.width, $1.height) }
+
+        let result = ResolutionSelector.recommended(from: options, currentWidth: 3440, currentHeight: 1440)
+
+        #expect(result.count == 5)
+        #expect(result.contains { $0.width == 2560 && $0.height == 1080 })
+        #expect(result.last?.width == 3440)
+        #expect(result.allSatisfy { Double($0.width) / Double($0.height) > 2.3 })
+    }
+
+    @Test func recommendedWorksOnSuperUltrawide() {
+        // 5120 × 1440（32:9）相当。
+        let options = [
+            option(2560, 720), option(3840, 1080, hiDPI: false), option(5120, 1440, hiDPI: false, isDefault: true),
+            option(2560, 1440, hiDPI: false), option(1920, 1080, hiDPI: false),
+        ].sorted { ($0.width, $0.height) < ($1.width, $1.height) }
+
+        let result = ResolutionSelector.recommended(from: options, currentWidth: 5120, currentHeight: 1440)
+
+        #expect(result.map(\.text) == ["2560 × 720", "3840 × 1080", "5120 × 1440"])
+    }
+
     @Test func recommendedNeverExceedsFiveAndKeepsDefault() {
         // 広く使われている解像度が多いモニターでも 5 つに収め、デフォルトは必ず残す。
         let options = [
