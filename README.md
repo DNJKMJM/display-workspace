@@ -13,7 +13,7 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Adjust the brightness of the built-in display
 - [x] Adjust the brightness of external displays via DDC/CI (needs a monitor and a connection that pass DDC commands; many docks and adapters do not)
 - [x] Night Shift: on/off and color temperature
-- [ ] Turn each display on and off — planned
+- [x] Turn each display off and on again (built-in: brightness to zero; external: DDC/CI standby, only on monitors that answer DDC/CI)
 - [ ] Workspaces: choose which display shows which workspace, and swap displays — planned
 - [ ] Presets — planned
 
@@ -22,6 +22,7 @@ DisplayDeck does not tile your windows, does not require disabling SIP, and does
 ### Known limitations
 
 - External brightness (DDC/CI) has not been verified on real hardware yet: the development machine has no monitor that answers DDC/CI. Displays that do not answer are shown as unsupported.
+- Turning a display off only makes it dark: macOS still treats it as connected, so the pointer and windows can still go there. A monitor put into standby may need its own power button to wake up.
 - With two or more external displays, external brightness is disabled for all of them (the app cannot yet tell which DDC channel belongs to which display).
 - Tested only on macOS 26. macOS 14 and 15 build but are untested.
 
@@ -74,10 +75,10 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - 内蔵ディスプレイの明るさの調整
 - 外付けディスプレイの明るさの調整（DDC/CI に対応したモニターで、命令が届く接続のときだけ。ドッキングステーションや変換アダプタ経由では使えないことが多い）
 - Night Shift のオン/オフと強さ
+- 画面ごとのオン・オフ（内蔵は明るさを 0 に、外付けは DDC/CI のスタンバイ。DDC/CI に応答するモニターだけ）
 
 ### これから作るもの
 
-- 画面ごとのオン・オフ
 - ワークスペース（どの画面に何を出すかを選ぶ・画面同士の中身を入れ替える）
 - プリセット
 
@@ -86,6 +87,7 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 ### 分かっている制限
 
 - 外付けの明るさ（DDC/CI）は、実機での動作をまだ確かめられていません（開発機に DDC/CI に応答するモニターが無いため）。応答しないモニターは「変更できない」と表示されます。
+- 画面のオフは「暗くするだけ」です。macOS からはつながったままに見えるので、マウスやウィンドウはオフの画面にも入ります。スタンバイにしたモニターは、本体のボタンでないと戻らないことがあります。
 - 外付けが 2 台以上のときは、外付けの明るさはすべて無効になります（どの DDC の出口がどのモニターかを、まだ見分けられないため）。
 - 動作を確かめたのは macOS 26 だけです。macOS 14・15 はビルド対象ですが未確認です。
 

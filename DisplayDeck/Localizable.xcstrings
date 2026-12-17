@@ -34,24 +34,24 @@
         }
       }
     },
-    "Brightness can’t be changed on this display or connection" : {
-      "comment" : "外付けモニターが DDC に応答しないとき",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このモニターまたは接続では明るさを変更できません"
-          }
-        }
-      }
-    },
-    "Brightness isn’t available on this Mac" : {
+    "Brightness and on/off aren’t available on this Mac" : {
       "comment" : "内蔵ディスプレイなのに明るさの仕組みが使えないとき",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この Mac では明るさを変更できません"
+            "value" : "この Mac では、明るさの変更とオフができません"
+          }
+        }
+      }
+    },
+    "Brightness and on/off aren’t available on this display or connection" : {
+      "comment" : "外付けモニターが DDC に応答しないとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモニターまたは接続では、明るさの変更とオフができません"
           }
         }
       }
@@ -107,6 +107,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解像度を変更できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t turn the display on or off" : {
+      "comment" : "オン/オフの切り替えに失敗したとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン/オフを切り替えられませんでした"
           }
         }
       }
@@ -218,6 +229,17 @@
         }
       }
     },
+    "Off" : {
+      "comment" : "オフにしている画面のラベル",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        }
+      }
+    },
     "Quit DisplayDeck" : {
       "comment" : "終了ボタン",
       "localizations" : {
@@ -236,6 +258,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解像度"
+          }
+        }
+      }
+    },
+    "The last display that is on can’t be turned off" : {
+      "comment" : "オフのボタンが押せない理由",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点いている最後の画面はオフにできません"
+          }
+        }
+      }
+    },
+    "Turn Off" : {
+      "comment" : "画面のオン/オフのボタン",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにする"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "comment" : "画面のオン/オフのボタン",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにする"
           }
         }
       }

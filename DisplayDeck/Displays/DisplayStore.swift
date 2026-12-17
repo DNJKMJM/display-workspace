@@ -15,6 +15,13 @@ final class DisplayStore {
     /// 明るさの設定に失敗したディスプレイ。次に成功するまで残す。
     private(set) var brightnessFailedDisplayIDs: Set<CGDirectDisplayID> = []
 
+    /// オフにしている画面。アプリを起動し直したら空から始める（保存しない）。
+    private(set) var offDisplayIDs: Set<CGDirectDisplayID> = []
+    /// オン/オフの切り替えに失敗した画面。次に成功するまで残す。
+    private(set) var powerFailedDisplayIDs: Set<CGDirectDisplayID> = []
+    /// 明るさを 0 にしてオフにした画面の、オフにする前の明るさ。
+    @ObservationIgnored private var brightnessBeforeOff: [CGDirectDisplayID: Double] = [:]
+
     /// DDC で明るさを変えられる外付けモニター 1 台分。
     private struct DDCDisplay {
         let service: PrivateAPI.DDC.Service
@@ -69,6 +76,87 @@ final class DisplayStore {
         }
         refreshBrightness()
         probeDDCIfNeeded()
+        reconcilePower()
+    }
+
+    // MARK: - オン/オフ
+
+    /// この画面のオン/オフを切り替えられるか（明るさを変えられる画面だけ）。
+    func canControlPower(of display: DisplayInfo) -> Bool {
+        brightness[display.id] != nil
+    }
+
+    /// この画面を今オフにしてよいか。点いている最後の 1 台はオフにさせない。
+    func canTurnOff(_ display: DisplayInfo) -> Bool {
+        canControlPower(of: display)
+            && DisplayPower.canTurnOff(display.id, online: displays.map(\.id), off: offDisplayIDs)
+    }
+
+    /// 画面をオン/オフする。
+    /// DDC が通る外付けはモニターをスタンバイにし、それ以外（内蔵など）は明るさを 0 にする。
+    func setPower(on: Bool, for display: DisplayInfo) {
+        let id = display.id
+        guard on == offDisplayIDs.contains(id), on || canTurnOff(display) else { return }
+
+        if let ddc = ddcDisplays[id] {
+            let service = ddc.service
+            Task { [weak self] in
+                let sent = await Task.detached {
+                    PrivateAPI.DDC.writePower(on: on, to: service)
+                }.value
+                self?.finishPowerChange(on: on, id: id, succeeded: sent)
+            }
+            return
+        }
+
+        let target: Double
+        if on {
+            target = DisplayPower.restoredBrightness(saved: brightnessBeforeOff[id])
+        } else {
+            brightnessBeforeOff[id] = brightness[id]
+            target = 0
+        }
+        let succeeded = PrivateAPI.DisplayServicesBrightness.setBrightness(target, of: id)
+        if succeeded {
+            brightness[id] = target
+        }
+        finishPowerChange(on: on, id: id, succeeded: succeeded)
+    }
+
+    private func finishPowerChange(on: Bool, id: CGDirectDisplayID, succeeded: Bool) {
+        guard succeeded else {
+            powerFailedDisplayIDs.insert(id)
+            return
+        }
+        powerFailedDisplayIDs.remove(id)
+        if on {
+            offDisplayIDs.remove(id)
+            brightnessBeforeOff[id] = nil
+        } else {
+            offDisplayIDs.insert(id)
+        }
+    }
+
+    /// 抜かれた画面の記録を捨て、つながっている画面がすべてオフになっていたらオンへ戻す。
+    private func reconcilePower() {
+        let online = displays.map(\.id)
+        offDisplayIDs.formIntersection(online)
+        powerFailedDisplayIDs.formIntersection(online)
+        brightnessBeforeOff = brightnessBeforeOff.filter { online.contains($0.key) }
+
+        for id in DisplayPower.displaysToWake(online: online, off: offDisplayIDs) {
+            if let display = displays.first(where: { $0.id == id }) {
+                setPower(on: true, for: display)
+            }
+        }
+    }
+
+    /// 明るさを 0 にしてオフにした画面を、元の明るさに戻す。アプリの終了時に呼ぶ。
+    func restoreBrightnessOfOffDisplays() {
+        for id in offDisplayIDs where ddcDisplays[id] == nil {
+            let target = DisplayPower.restoredBrightness(saved: brightnessBeforeOff[id])
+            _ = PrivateAPI.DisplayServicesBrightness.setBrightness(target, of: id)
+        }
     }
 
     // MARK: - 明るさ
@@ -81,6 +169,11 @@ final class DisplayStore {
             if PrivateAPI.DisplayServicesBrightness.canChange(display.id) {
                 if let value = PrivateAPI.DisplayServicesBrightness.brightness(of: display.id) {
                     latest[display.id] = Brightness.clamped(value)
+                    // オフの間に明るさキーなどで明るくされたら、オンに戻ったと扱う。
+                    if offDisplayIDs.contains(display.id), value > DisplayPower.wakeThreshold {
+                        offDisplayIDs.remove(display.id)
+                        brightnessBeforeOff[display.id] = nil
+                    }
                 } else {
                     unsupported.insert(display.id)
                 }
@@ -110,7 +203,11 @@ final class DisplayStore {
         let candidates = displays.filter {
             !$0.isBuiltin && !PrivateAPI.DisplayServicesBrightness.canChange($0.id)
         }
-        let unprobed = candidates.filter { !ddcProbedDisplayIDs.contains($0.id) }
+        // スタンバイ中のモニターは問い合わせに応答しないので、オフの間は調べ直さない
+        // （調べ直すと「変えられない」と判定され、オンに戻せなくなる）。
+        let unprobed = candidates.filter {
+            !ddcProbedDisplayIDs.contains($0.id) && !offDisplayIDs.contains($0.id)
+        }
         guard !unprobed.isEmpty, ddcProbe == nil else { return }
 
         let targetID = candidates.count == 1 ? candidates[0].id : nil
@@ -166,6 +263,7 @@ final class DisplayStore {
 
     /// 明るさ（0〜1）を設定する。
     func setBrightness(_ value: Double, for display: DisplayInfo) {
+        guard !offDisplayIDs.contains(display.id) else { return }
         let value = Brightness.clamped(value)
         if ddcDisplays[display.id] != nil {
             sendDDCBrightness(value, to: display.id)

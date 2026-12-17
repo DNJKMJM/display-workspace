@@ -90,9 +90,19 @@ extension PrivateAPI {
         /// 明るさを設定する。
         /// - Returns: 命令を送れたら true。
         static func writeBrightness(_ value: Int, to service: Service) -> Bool {
+            send(DDCPacket.writeBrightnessRequest(value: value), to: service)
+        }
+
+        /// 電源をオン、またはスタンバイにする。
+        /// - Returns: 命令を送れたら true（モニターが従ったかどうかは分からない）。
+        static func writePower(on: Bool, to service: Service) -> Bool {
+            send(DDCPacket.writePowerRequest(on: on), to: service)
+        }
+
+        private static func send(_ packet: [UInt8], to service: Service) -> Bool {
             guard let writeFunction else { return false }
             for attempt in 1...maxAttempts {
-                var request = DDCPacket.writeBrightnessRequest(value: value)
+                var request = packet
                 let written = writeFunction(
                     service.reference, DDCPacket.chipAddress, DDCPacket.dataAddress,
                     &request, UInt32(request.count)

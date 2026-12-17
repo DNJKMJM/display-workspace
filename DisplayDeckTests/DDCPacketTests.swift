@@ -18,6 +18,12 @@ struct DDCPacketTests {
         #expect(DDCPacket.writeBrightnessRequest(value: 1_000_000)[3...4] == [0xFF, 0xFF])
     }
 
+    @Test func powerRequestsUseOnAndStandby() {
+        // 番号 0xD6（電源）。オンは 1、オフはスタンバイの 2（完全なオフの 4・5 は送らない）。
+        #expect(DDCPacket.writePowerRequest(on: true) == [0x84, 0x03, 0xD6, 0x00, 0x01, 0x6F])
+        #expect(DDCPacket.writePowerRequest(on: false) == [0x84, 0x03, 0xD6, 0x00, 0x02, 0x6C])
+    }
+
     @Test func parsesCurrentAndMaxFromReply() {
         let reply: [UInt8] = [0x6E, 0x88, 0x02, 0x00, 0x10, 0x00, 0x00, 0x64, 0x00, 0x32, 0x00]
         let result = DDCPacket.parseBrightnessReply(reply)

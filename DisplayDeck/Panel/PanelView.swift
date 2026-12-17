@@ -122,10 +122,16 @@ struct DisplayRow: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: display.name)
-                    .font(.body.weight(.medium))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                HStack(spacing: 6) {
+                    Text(verbatim: display.name)
+                        .font(.body.weight(.medium))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 0)
+                    if hasBrightnessState {
+                        PowerButton(display: display, store: store)
+                    }
+                }
 
                 HStack(spacing: 4) {
                     if display.isBuiltin {
@@ -139,6 +145,9 @@ struct DisplayRow: View {
                     if display.isMirrored {
                         Badge("Mirrored")
                     }
+                    if isOff {
+                        Badge("Off")
+                    }
                 }
 
                 Text(detailText)
@@ -149,17 +158,33 @@ struct DisplayRow: View {
                 if !display.resolutions.isEmpty {
                     ResolutionControl(display: display, store: store)
                         .padding(.top, 4)
+                        .disabled(isOff)
                 }
 
-                if store.brightness[display.id] != nil
-                    || store.brightnessUnsupportedDisplayIDs.contains(display.id) {
+                if hasBrightnessState {
                     BrightnessControl(display: display, store: store)
+                        .disabled(isOff)
+                }
+
+                if store.powerFailedDisplayIDs.contains(display.id) {
+                    Text("Couldn’t turn the display on or off")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
                 }
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    private var isOff: Bool {
+        store.offDisplayIDs.contains(display.id)
+    }
+
+    /// 明るさを変えられるか・変えられないかが分かっている（外付けを調べている途中ではない）。
+    private var hasBrightnessState: Bool {
+        store.brightness[display.id] != nil
+            || store.brightnessUnsupportedDisplayIDs.contains(display.id)
     }
 
     private var detailText: String {
@@ -231,6 +256,50 @@ private struct ResolutionControl: View {
     }
 }
 
+/// 画面のオン/オフのボタン。
+private struct PowerButton: View {
+    let display: DisplayInfo
+    let store: DisplayStore
+
+    private var isOff: Bool {
+        store.offDisplayIDs.contains(display.id)
+    }
+
+    private var isEnabled: Bool {
+        isOff || store.canTurnOff(display)
+    }
+
+    var body: some View {
+        Button {
+            store.setPower(on: isOff, for: display)
+        } label: {
+            Image(systemName: "power")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(isOff || !isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+                .frame(width: 22, height: 22)
+                .background(
+                    isOff || !isEnabled ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color.accentColor),
+                    in: Circle()
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .help(helpText)
+        .accessibilityLabel(isOff ? Text("Turn On") : Text("Turn Off"))
+    }
+
+    private var helpText: LocalizedStringKey {
+        if isOff { return "Turn On" }
+        if !store.canControlPower(of: display) {
+            return display.isBuiltin
+                ? "Brightness and on/off aren’t available on this Mac"
+                : "Brightness and on/off aren’t available on this display or connection"
+        }
+        if !store.canTurnOff(display) { return "The last display that is on can’t be turned off" }
+        return "Turn Off"
+    }
+}
+
 /// 明るさのスライダー。
 private struct BrightnessControl: View {
     let display: DisplayInfo
@@ -260,8 +329,8 @@ private struct BrightnessControl: View {
 
             if !isSupported {
                 Text(display.isBuiltin
-                    ? "Brightness isn’t available on this Mac"
-                    : "Brightness can’t be changed on this display or connection")
+                    ? "Brightness and on/off aren’t available on this Mac"
+                    : "Brightness and on/off aren’t available on this display or connection")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

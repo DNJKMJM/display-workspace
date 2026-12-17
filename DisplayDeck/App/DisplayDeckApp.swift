@@ -25,4 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         nightShiftStore = nightShift
         statusItemController = StatusItemController(displayStore: store, nightShiftStore: nightShift)
     }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        // 内蔵を暗くしたまま終了すると、画面が真っ暗なまま残るので戻す。
+        displayStore?.restoreBrightnessOfOffDisplays()
+    }
 }
