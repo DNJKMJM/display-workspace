@@ -22,7 +22,7 @@ struct SettingsView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle("Open windows on the display with the pointer", isOn: opensOnMouseDisplay)
-                    Text("Applies to new windows and to apps selected with ⌘Tab or the Dock.")
+                    Text("Applies to new windows, windows restored from the Dock, and apps selected with ⌘Tab or the Dock.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

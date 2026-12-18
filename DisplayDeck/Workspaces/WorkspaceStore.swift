@@ -39,6 +39,9 @@ final class WorkspaceStore {
     @ObservationIgnored private var activationObserver: NSObjectProtocol?
     @ObservationIgnored private let watcher = WindowProvider.Watcher()
     @ObservationIgnored private var pendingWindowSync: Task<Void, Never>?
+    /// 最小化されているウィンドウ。
+    @ObservationIgnored private var minimized: Set<WindowRef> = []
+    @ObservationIgnored private var mouseMonitor: Any?
     /// 開いたばかりのウィンドウと、開いたときにマウスがあった画面。調べ直したあとに、その画面へ移す。
     @ObservationIgnored private var pendingNewWindows: [WindowRef: CGDirectDisplayID] = [:]
     /// ウィンドウが開いた知らせから、調べ直すまで待つ時間（開いた直後は、位置がまだ決まっていない）。
@@ -72,6 +75,13 @@ final class WorkspaceStore {
         }
         watcher.onChange = { [weak self] created in
             self?.windowsDidChange(created: created)
+        }
+        watcher.onMinimized = { [weak self] window, isMinimized in
+            if isMinimized {
+                self?.minimized.insert(window)
+            } else {
+                self?.minimized.remove(window)
+            }
         }
         refreshTrust()
     }
@@ -110,6 +120,8 @@ final class WorkspaceStore {
             reconcileLayout()
             sync()
             watcher.start()
+            minimized = Set(WindowProvider.minimizedWindows())
+            startMouseMonitor()
         }
     }
 
@@ -350,6 +362,42 @@ final class WorkspaceStore {
                 WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
             )
             windows[window] = Tracked(workspace: visible)
+        }
+    }
+
+    /// マウスのボタンが押されたら、最小化されているウィンドウの戻り先を先に移す。
+    /// 見るのはボタンが押されたことだけで、キー入力は見ない（追加の許可は要らない）。
+    private func startMouseMonitor() {
+        guard mouseMonitor == nil else { return }
+        mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.moveMinimizedWindowsUnderMouse()
+            }
+        }
+    }
+
+    /// 最小化されているウィンドウの戻り先を、マウスがある画面へ移す（最小化は解かない）。
+    ///
+    /// Dock から出てくる動きは、ウィンドウの戻り先へ向かう。出てきてから別の画面へ動かすと飛んで見える
+    /// ので、Dock をクリックするためにボタンが押された時点で、Dock に入っているうちに移しておく。
+    private func moveMinimizedWindowsUnderMouse() {
+        guard isTrusted, settings.opensOnMouseDisplay, !minimized.isEmpty else { return }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        guard let index = WindowProvider.mouseLocation()
+            .flatMap({ WindowPlacement.index(containing: $0, in: bounds) })
+        else { return }
+        for window in minimized {
+            guard WindowProvider.isMinimized(window), let frame = WindowProvider.frame(of: window) else {
+                // 閉じられた・知らないうちに戻っていた。見えているウィンドウは動かさない。
+                minimized.remove(window)
+                continue
+            }
+            let current = WindowPlacement.index(ofDisplayContaining: frame, in: bounds)
+            guard current != index else { continue }
+            WindowProvider.setFrame(
+                WindowPlacement.place(frame, from: current.map { bounds[$0] }, into: all[index].bounds), of: window
+            )
         }
     }
 
