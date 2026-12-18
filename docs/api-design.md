@@ -55,6 +55,8 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `AXUIElementCreateApplication` / `AXUIElementCopyAttributeValue`（`AXWindows`・`AXFocusedWindow`・`AXPosition`・`AXSize`・`AXSubrole`・`AXMinimized`・`AXFullScreen`） | ほかのアプリのウィンドウの一覧・位置・大きさ・種類を読む |
 | `AXUIElementSetAttributeValue`（`AXPosition`・`AXSize`） | ウィンドウを動かす・大きさを変える |
 | `AXUIElementSetMessagingTimeout` | 応答しないアプリを待つ時間を 0.5 秒に抑える |
+| `AXObserver`（`kAXWindowCreatedNotification`・`kAXWindowDeminiaturizedNotification`） | ウィンドウが開いた・最小化から戻ったことを、アプリごとに知る |
+| `NSWorkspace.didLaunchApplicationNotification` / `didTerminateApplicationNotification` | 起動したアプリの通知を受け始める・終了したアプリの分をやめる |
 | `NSWorkspace.didActivateApplicationNotification` | アプリが前面に来たことを知る（しまってあるウィンドウを出すため） |
 | `CGEvent(source:).location` | マウスがある画面を知る |
 | `CGDisplayVendorNumber` / `CGDisplayModelNumber` / `CGDisplaySerialNumber` | 画面を見分ける値を作る |

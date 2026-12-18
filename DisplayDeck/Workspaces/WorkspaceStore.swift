@@ -51,6 +51,10 @@ final class WorkspaceStore {
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private var trustPolling: Task<Void, Never>?
     @ObservationIgnored private var activationObserver: NSObjectProtocol?
+    @ObservationIgnored private let watcher = WindowProvider.Watcher()
+    @ObservationIgnored private var pendingWindowSync: Task<Void, Never>?
+    /// ウィンドウが開いた知らせから、調べ直すまで待つ時間（開いた直後は、位置がまだ決まっていない）。
+    private static let windowSyncDelay: Duration = .milliseconds(300)
     /// パネルを開いている間、許可が出たかを見に行く間隔。
     private static let trustPollInterval: Duration = .seconds(1)
 
@@ -77,6 +81,9 @@ final class WorkspaceStore {
             MainActor.assumeIsolated {
                 if let pid { self?.applicationDidActivate(pid: pid) }
             }
+        }
+        watcher.onChange = { [weak self] in
+            self?.windowsDidChange()
         }
         refreshTrust()
     }
@@ -114,6 +121,7 @@ final class WorkspaceStore {
         if trusted {
             reconcileLayout()
             sync()
+            watcher.start()
         } else {
             moveTarget = nil
             moveTargetWindow = nil
@@ -378,6 +386,17 @@ final class WorkspaceStore {
         reconcileLayout()
         applyLayout(reparking: true)
         sync()
+    }
+
+    /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
+    /// 少し待ってから調べ直し、そのウィンドウを登録する（画面の外に開いていたら、画面内へ戻す）。
+    private func windowsDidChange() {
+        pendingWindowSync?.cancel()
+        pendingWindowSync = Task { [weak self] in
+            try? await Task.sleep(for: Self.windowSyncDelay)
+            guard !Task.isCancelled else { return }
+            self?.sync()
+        }
     }
 
     /// アプリが前面に来た（⌘Tab・Dock のクリックなど）。

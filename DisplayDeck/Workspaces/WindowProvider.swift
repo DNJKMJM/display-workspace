@@ -132,3 +132,84 @@ enum WindowProvider {
         return true
     }
 }
+
+extension WindowProvider {
+    /// ほかのアプリでウィンドウが開いた・最小化から戻ったことを知らせる。
+    ///
+    /// アプリごとに、アクセシビリティの通知（`AXObserver`）を受ける。アクセシビリティの許可が要る。
+    final class Watcher {
+        /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
+        var onChange: (() -> Void)?
+
+        private var observers: [pid_t: AXObserver] = [:]
+        private var tokens: [NSObjectProtocol] = []
+        /// アプリが起動してから、通知を受け始めるまで待つ時間（起動の直後は受け付けないアプリがある）。
+        private static let launchDelay: Duration = .seconds(1)
+        private static let notifications = [kAXWindowCreatedNotification, kAXWindowDeminiaturizedNotification]
+
+        /// 通知を受け始める。2 回目以降は何もしない。
+        func start() {
+            guard tokens.isEmpty else { return }
+            let center = NSWorkspace.shared.notificationCenter
+            tokens.append(center.addObserver(
+                forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+            ) { [weak self] notification in
+                let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard let pid = app?.processIdentifier else { return }
+                MainActor.assumeIsolated {
+                    self?.applicationDidLaunch(pid: pid)
+                }
+            })
+            tokens.append(center.addObserver(
+                forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+            ) { [weak self] notification in
+                let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard let pid = app?.processIdentifier else { return }
+                MainActor.assumeIsolated {
+                    self?.unwatch(pid: pid)
+                }
+            })
+            for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+                watch(pid: app.processIdentifier)
+            }
+        }
+
+        private func applicationDidLaunch(pid: pid_t) {
+            Task { [weak self] in
+                try? await Task.sleep(for: Self.launchDelay)
+                guard let self,
+                      NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
+                else { return }
+                self.watch(pid: pid)
+                self.onChange?()
+            }
+        }
+
+        private func watch(pid: pid_t) {
+            guard observers[pid] == nil, pid != ProcessInfo.processInfo.processIdentifier else { return }
+            var created: AXObserver?
+            let callback: AXObserverCallback = { _, _, _, refcon in
+                guard let refcon else { return }
+                let address = Int(bitPattern: refcon)
+                // 通知は、メインスレッドの実行ループに載せているので、メインスレッドで届く。
+                MainActor.assumeIsolated {
+                    guard let pointer = UnsafeRawPointer(bitPattern: address) else { return }
+                    Unmanaged<Watcher>.fromOpaque(pointer).takeUnretainedValue().onChange?()
+                }
+            }
+            guard AXObserverCreate(pid, callback, &created) == .success, let observer = created else { return }
+            let app = WindowProvider.applicationElement(pid: pid)
+            let refcon = Unmanaged.passUnretained(self).toOpaque()
+            for name in Self.notifications {
+                AXObserverAddNotification(observer, app, name as CFString, refcon)
+            }
+            CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+            observers[pid] = observer
+        }
+
+        private func unwatch(pid: pid_t) {
+            guard let observer = observers.removeValue(forKey: pid) else { return }
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+        }
+    }
+}

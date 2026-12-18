@@ -32,6 +32,7 @@ English, 日本語, 한국어, 简体中文, 繁體中文, Español, Français, 
 - Turning a display off is not a real disconnect. On monitors without DDC/CI the backlight stays on (the image is black). Windows gathered on the remaining display do not move back when you turn the display on again. A monitor put into standby may need its own power button to wake up.
 - Workspaces hide windows by moving them just outside the screen. If DisplayDeck is force-quit, those windows stay there until you start DisplayDeck again (it brings them back on launch).
 - With two or more external displays, external brightness is disabled for all of them (the app cannot yet tell which DDC channel belongs to which display).
+- Full-screen and minimized windows are left alone. They join the workspace of the display they appear on once you leave full screen or restore them from the Dock.
 - Tested only on macOS 26. macOS 14 and 15 build but are untested.
 
 ## Requirements
@@ -105,6 +106,7 @@ English・日本語・한국어・简体中文・繁體中文・Español・Fran�
 - 画面のオフは、本当の切断ではありません。DDC/CI に対応していないモニターは、バックライトが点いたまま（映像が黒）になります。点いている画面に集まったウィンドウは、オンに戻しても元の画面へは自動で戻りません。スタンバイにしたモニターは、本体のボタンでないと戻らないことがあります。
 - ワークスペースは、ウィンドウを画面のすぐ外へ動かして「しまい」ます。DisplayDeck を強制終了すると、しまったウィンドウは画面の外に残ります。DisplayDeck を起動し直すと、画面内に戻ります。
 - 外付けが 2 台以上のときは、外付けの明るさはすべて無効になります（どの DDC の出口がどのモニターかを、まだ見分けられないため）。
+- 全画面表示のウィンドウと最小化したウィンドウには触りません。全画面を解除したとき・Dock から戻したときに、出てきた画面のワークスペースに入ります。
 - 動作を確かめたのは macOS 26 だけです。macOS 14・15 はビルド対象ですが未確認です。
 
 ### 動作環境
