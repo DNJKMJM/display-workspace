@@ -163,9 +163,17 @@ enum WindowProvider {
     }
 
     /// 普通のウィンドウ（ダイアログやパレットではない）。
+    /// 普通のウィンドウか。
+    ///
+    /// Finder などは、最小化している間だけ普通のウィンドウを「ダイアログ」として返すので、
+    /// 最小化中のダイアログも普通のウィンドウとして扱う（本物のダイアログは最小化できない）。
     private static func isStandard(_ element: AXUIElement) -> Bool {
-        guard let subrole: String = value(of: element, kAXSubroleAttribute) else { return false }
-        return subrole == kAXStandardWindowSubrole as String
+        guard let role: String = value(of: element, kAXRoleAttribute), role == kAXWindowRole as String,
+              let subrole: String = value(of: element, kAXSubroleAttribute)
+        else { return false }
+        if subrole == kAXStandardWindowSubrole as String { return true }
+        guard subrole == kAXDialogSubrole as String else { return false }
+        return value(of: element, kAXMinimizedAttribute) ?? false
     }
 
     /// 普通のウィンドウで、最小化も全画面表示もされていない。
