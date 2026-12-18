@@ -1,6 +1,6 @@
 # API設計書
 
-DisplayDeck は HTTP の API を持たず、通信もしない。このファイルには、アプリ内部の区切り（どの型が何を担うか）と、使っている macOS の API を書く。
+DisplayWorkspace は HTTP の API を持たず、通信もしない。このファイルには、アプリ内部の区切り（どの型が何を担うか）と、使っている macOS の API を書く。
 
 ## エンドポイント一覧
 
@@ -8,7 +8,7 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 
 | 型 | 置き場所 | 役割 |
 |---|---|---|
-| `DisplayDeckApp` | `App/` | 起動点。ウィンドウは持たない |
+| `DisplayWorkspaceApp` | `App/` | 起動点。ウィンドウは持たない |
 | `AppDelegate` | `App/` | 起動時に各ストアと `StatusItemController` を作る。終了時・終了命令（SIGTERM / SIGINT / SIGHUP）を受けたときに、しまったウィンドウと暗くした画面を戻す |
 | `StatusItemController` | `App/` | メニューバーのアイコン（`NSStatusItem`）と、クリックで開くポップオーバー（`NSPopover`） |
 | `DisplayInfo` | `Displays/` | ディスプレイ 1 台分の情報（値型）。表示用の文字列を作る計算もここ |
@@ -88,7 +88,7 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 
 非公開 API を足すときの決まり:
 
-- 呼び出しは `DisplayDeck/PrivateAPI/` の中だけに書く。ほかの場所からは、そこに置いた Swift の関数を通して使う
+- 呼び出しは `DisplayWorkspace/PrivateAPI/` の中だけに書く。ほかの場所からは、そこに置いた Swift の関数を通して使う
 - 使う関数ごとに、この表へ「関数名・所属フレームワーク・用途・動作を確かめた macOS のバージョン」を足す
 - 関数が見つからない・失敗したときは、アプリを落とさず「この Mac では使えない」として画面に理由を出す
 

@@ -1,5 +1,5 @@
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct DisplayPowerTests {
     @Test func canTurnOffWhenAnotherDisplayStaysOn() {
@@ -50,7 +50,7 @@ struct DisplayPowerTests {
         #expect(DisplayPower.isInOtherMirror(1, masters: [2: 1], off: []))
         #expect(DisplayPower.isInOtherMirror(2, masters: [2: 1], off: []))
         #expect(!DisplayPower.isInOtherMirror(3, masters: [2: 1], off: []))
-        // DisplayDeck が 2 をオフにして 1 のミラーにした: 1 は「ほかのミラー」ではない。
+        // DisplayWorkspace が 2 をオフにして 1 のミラーにした: 1 は「ほかのミラー」ではない。
         #expect(!DisplayPower.isInOtherMirror(1, masters: [2: 1], off: [2]))
         #expect(!DisplayPower.isInOtherMirror(1, masters: [:], off: []))
     }

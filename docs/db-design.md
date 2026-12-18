@@ -1,12 +1,12 @@
 # DB設計書
 
-DisplayDeck はデータベースを持たない。このファイルには、アプリが手元に保存する設定の形式を書く。
+DisplayWorkspace はデータベースを持たない。このファイルには、アプリが手元に保存する設定の形式を書く。
 
 ## テーブル構成
 
 ### 保存する設定
 
-保存先は `UserDefaults`（`~/Library/Preferences/io.github.displaydeck.app.plist`）。
+保存先は `UserDefaults`（`~/Library/Preferences/io.github.displayworkspace.app.plist`）。
 
 | キー | 型 | 内容 | 初期値 |
 |---|---|---|---|
@@ -19,7 +19,7 @@ DisplayDeck はデータベースを持たない。このファイルには、�
 | `AppleLanguages` | [String] | macOS がアプリの表示言語を決めるのに読むキー。`languageCode` と一緒に書く・消す | なし |
 
 - 画面を見分ける値は「メーカー番号-機種番号-製造番号」（例: `7789-30660-0`）。接続のたびに変わる ID は使わない
-- 「ログイン時に起動」は macOS が持つ（`SMAppService`）。DisplayDeck は保存しない
+- 「ログイン時に起動」は macOS が持つ（`SMAppService`）。DisplayWorkspace は保存しない
 
 ### 今後の予定（未実装）
 

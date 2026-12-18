@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct DisplayDeckApp: App {
+struct DisplayWorkspaceApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 単体テストは、このアプリの中で動く。テストのための起動では、画面やウィンドウに触る処理を始めない
-        // （起動中の DisplayDeck と二重にウィンドウを動かし、しまったまま終了してしまうため）。
+        // （起動中の DisplayWorkspace と二重にウィンドウを動かし、しまったまま終了してしまうため）。
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let store = DisplayStore()
         let nightShift = NightShiftStore()

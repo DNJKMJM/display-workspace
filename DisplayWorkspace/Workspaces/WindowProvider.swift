@@ -30,7 +30,7 @@ enum WindowProvider {
         AXIsProcessTrusted()
     }
 
-    /// システム設定のアクセシビリティの一覧に DisplayDeck を載せ、その画面を開く。
+    /// システム設定のアクセシビリティの一覧に DisplayWorkspace を載せ、その画面を開く。
     static func requestTrust() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
@@ -42,7 +42,7 @@ enum WindowProvider {
     // MARK: - 調べる
 
     /// 扱えるウィンドウすべて。
-    /// Dock に出るアプリの、普通のウィンドウだけ。最小化・全画面表示のものと、DisplayDeck 自身は除く。
+    /// Dock に出るアプリの、普通のウィンドウだけ。最小化・全画面表示のものと、DisplayWorkspace 自身は除く。
     static func windows() -> [WindowRef] {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         var result: [WindowRef] = []

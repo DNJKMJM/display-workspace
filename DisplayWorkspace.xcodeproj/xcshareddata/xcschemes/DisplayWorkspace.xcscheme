@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "DD0000000000000000000101"
-               BuildableName = "DisplayDeck.app"
-               BlueprintName = "DisplayDeck"
-               ReferencedContainer = "container:DisplayDeck.xcodeproj">
+               BuildableName = "DisplayWorkspace.app"
+               BlueprintName = "DisplayWorkspace"
+               ReferencedContainer = "container:DisplayWorkspace.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "DD0000000000000000000201"
-               BuildableName = "DisplayDeckTests.xctest"
-               BlueprintName = "DisplayDeckTests"
-               ReferencedContainer = "container:DisplayDeck.xcodeproj">
+               BuildableName = "DisplayWorkspaceTests.xctest"
+               BlueprintName = "DisplayWorkspaceTests"
+               ReferencedContainer = "container:DisplayWorkspace.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DD0000000000000000000101"
-            BuildableName = "DisplayDeck.app"
-            BlueprintName = "DisplayDeck"
-            ReferencedContainer = "container:DisplayDeck.xcodeproj">
+            BuildableName = "DisplayWorkspace.app"
+            BlueprintName = "DisplayWorkspace"
+            ReferencedContainer = "container:DisplayWorkspace.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DD0000000000000000000101"
-            BuildableName = "DisplayDeck.app"
-            BlueprintName = "DisplayDeck"
-            ReferencedContainer = "container:DisplayDeck.xcodeproj">
+            BuildableName = "DisplayWorkspace.app"
+            BlueprintName = "DisplayWorkspace"
+            ReferencedContainer = "container:DisplayWorkspace.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

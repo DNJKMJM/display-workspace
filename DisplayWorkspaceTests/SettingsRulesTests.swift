@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 @MainActor
 struct SettingsRulesTests {
@@ -38,7 +38,7 @@ struct SettingsRulesTests {
     }
 
     @Test func settingsSurviveAReload() {
-        let name = "DisplayDeckTests.\(UUID().uuidString)"
+        let name = "DisplayWorkspaceTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
 

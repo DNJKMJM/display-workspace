@@ -80,7 +80,7 @@ struct PanelView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             Divider()
-            footerButton("Quit DisplayDeck") {
+            footerButton("Quit DisplayWorkspace") {
                 NSApplication.shared.terminate(nil)
             }
         }
@@ -149,7 +149,7 @@ private struct WorkspacePermissionSection: View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Workspaces", systemImage: "rectangle.3.group")
                 .font(.body.weight(.medium))
-            Text("To move windows between workspaces, allow DisplayDeck in Accessibility settings.")
+            Text("To move windows between workspaces, allow DisplayWorkspace in Accessibility settings.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -157,11 +157,11 @@ private struct WorkspacePermissionSection: View {
                 workspaces.requestPermission()
             }
             .controlSize(.small)
-            Text("If the buttons don’t appear after allowing, restart DisplayDeck.")
+            Text("If the buttons don’t appear after allowing, restart DisplayWorkspace.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Restart DisplayDeck", action: relaunch)
+            Button("Restart DisplayWorkspace", action: relaunch)
                 .controlSize(.small)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct ShortcutModifiersTests {
     @Test func choicesNeedTwoKeysIncludingControlOrCommand() {
@@ -41,7 +41,7 @@ struct ShortcutModifiersTests {
     }
 
     @MainActor @Test func settingsKeepTheShortcutAndTheNewWindowSwitch() {
-        let name = "DisplayDeckTests.\(UUID().uuidString)"
+        let name = "DisplayWorkspaceTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
 

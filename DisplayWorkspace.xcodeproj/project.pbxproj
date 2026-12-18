@@ -12,24 +12,24 @@
 			containerPortal = DD0000000000000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = DD0000000000000000000101;
-			remoteInfo = DisplayDeck;
+			remoteInfo = DisplayWorkspace;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		DD0000000000000000000011 /* DisplayDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DisplayDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		DD0000000000000000000012 /* DisplayDeckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DisplayDeckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000011 /* DisplayWorkspace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DisplayWorkspace.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000012 /* DisplayWorkspaceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DisplayWorkspaceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		DD0000000000000000000021 /* DisplayDeck */ = {
+		DD0000000000000000000021 /* DisplayWorkspace */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = DisplayDeck;
+			path = DisplayWorkspace;
 			sourceTree = "<group>";
 		};
-		DD0000000000000000000022 /* DisplayDeckTests */ = {
+		DD0000000000000000000022 /* DisplayWorkspaceTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = DisplayDeckTests;
+			path = DisplayWorkspaceTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -55,8 +55,8 @@
 		DD0000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
-				DD0000000000000000000021 /* DisplayDeck */,
-				DD0000000000000000000022 /* DisplayDeckTests */,
+				DD0000000000000000000021 /* DisplayWorkspace */,
+				DD0000000000000000000022 /* DisplayWorkspaceTests */,
 				DD0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -64,8 +64,8 @@
 		DD0000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				DD0000000000000000000011 /* DisplayDeck.app */,
-				DD0000000000000000000012 /* DisplayDeckTests.xctest */,
+				DD0000000000000000000011 /* DisplayWorkspace.app */,
+				DD0000000000000000000012 /* DisplayWorkspaceTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -73,9 +73,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		DD0000000000000000000101 /* DisplayDeck */ = {
+		DD0000000000000000000101 /* DisplayWorkspace */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DD0000000000000000000120 /* Build configuration list for PBXNativeTarget "DisplayDeck" */;
+			buildConfigurationList = DD0000000000000000000120 /* Build configuration list for PBXNativeTarget "DisplayWorkspace" */;
 			buildPhases = (
 				DD0000000000000000000111 /* Sources */,
 				DD0000000000000000000112 /* Frameworks */,
@@ -86,16 +86,16 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				DD0000000000000000000021 /* DisplayDeck */,
+				DD0000000000000000000021 /* DisplayWorkspace */,
 			);
-			name = DisplayDeck;
-			productName = DisplayDeck;
-			productReference = DD0000000000000000000011 /* DisplayDeck.app */;
+			name = DisplayWorkspace;
+			productName = DisplayWorkspace;
+			productReference = DD0000000000000000000011 /* DisplayWorkspace.app */;
 			productType = "com.apple.product-type.application";
 		};
-		DD0000000000000000000201 /* DisplayDeckTests */ = {
+		DD0000000000000000000201 /* DisplayWorkspaceTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DD0000000000000000000220 /* Build configuration list for PBXNativeTarget "DisplayDeckTests" */;
+			buildConfigurationList = DD0000000000000000000220 /* Build configuration list for PBXNativeTarget "DisplayWorkspaceTests" */;
 			buildPhases = (
 				DD0000000000000000000211 /* Sources */,
 				DD0000000000000000000212 /* Frameworks */,
@@ -107,11 +107,11 @@
 				DD0000000000000000000302 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				DD0000000000000000000022 /* DisplayDeckTests */,
+				DD0000000000000000000022 /* DisplayWorkspaceTests */,
 			);
-			name = DisplayDeckTests;
-			productName = DisplayDeckTests;
-			productReference = DD0000000000000000000012 /* DisplayDeckTests.xctest */;
+			name = DisplayWorkspaceTests;
+			productName = DisplayWorkspaceTests;
+			productReference = DD0000000000000000000012 /* DisplayWorkspaceTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -133,7 +133,7 @@
 					};
 				};
 			};
-			buildConfigurationList = DD0000000000000000000020 /* Build configuration list for PBXProject "DisplayDeck" */;
+			buildConfigurationList = DD0000000000000000000020 /* Build configuration list for PBXProject "DisplayWorkspace" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -155,8 +155,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				DD0000000000000000000101 /* DisplayDeck */,
-				DD0000000000000000000201 /* DisplayDeckTests */,
+				DD0000000000000000000101 /* DisplayWorkspace */,
+				DD0000000000000000000201 /* DisplayWorkspaceTests */,
 			);
 		};
 /* End PBXProject section */
@@ -198,7 +198,7 @@
 /* Begin PBXTargetDependency section */
 		DD0000000000000000000302 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = DD0000000000000000000101 /* DisplayDeck */;
+			target = DD0000000000000000000101 /* DisplayWorkspace */;
 			targetProxy = DD0000000000000000000301 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -262,16 +262,16 @@
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = DisplayDeck;
+				INFOPLIST_KEY_CFBundleDisplayName = DisplayWorkspace;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 DisplayDeck contributors. MIT License.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 DisplayWorkspace contributors. MIT License.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.displaydeck.app;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.displayworkspace.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -292,16 +292,16 @@
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = DisplayDeck;
+				INFOPLIST_KEY_CFBundleDisplayName = DisplayWorkspace;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 DisplayDeck contributors. MIT License.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 DisplayWorkspace contributors. MIT License.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.displaydeck.app;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.displayworkspace.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -319,11 +319,11 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.displaydeck.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.displayworkspace.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DisplayDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DisplayDeck";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DisplayWorkspace.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DisplayWorkspace";
 			};
 			name = Debug;
 		};
@@ -337,18 +337,18 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.displaydeck.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.displayworkspace.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DisplayDeck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DisplayDeck";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DisplayWorkspace.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DisplayWorkspace";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		DD0000000000000000000020 /* Build configuration list for PBXProject "DisplayDeck" */ = {
+		DD0000000000000000000020 /* Build configuration list for PBXProject "DisplayWorkspace" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DD0000000000000000000031 /* Debug */,
@@ -357,7 +357,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DD0000000000000000000120 /* Build configuration list for PBXNativeTarget "DisplayDeck" */ = {
+		DD0000000000000000000120 /* Build configuration list for PBXNativeTarget "DisplayWorkspace" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DD0000000000000000000121 /* Debug */,
@@ -366,7 +366,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DD0000000000000000000220 /* Build configuration list for PBXNativeTarget "DisplayDeckTests" */ = {
+		DD0000000000000000000220 /* Build configuration list for PBXNativeTarget "DisplayWorkspaceTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DD0000000000000000000221 /* Debug */,

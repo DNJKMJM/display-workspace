@@ -1,6 +1,6 @@
 import CoreGraphics
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct DisplayInfoTests {
     private func makeDisplay(

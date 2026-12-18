@@ -1,5 +1,5 @@
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 /// 設定の「適用」「元に戻す」を押せるかどうかの判定。
 struct SettingsDraftTests {

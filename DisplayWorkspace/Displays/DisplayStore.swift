@@ -96,7 +96,7 @@ final class DisplayStore {
             && !isInOtherMirror(display)
     }
 
-    /// DisplayDeck のオフとは別に組まれたミラーリングに入っている。
+    /// DisplayWorkspace のオフとは別に組まれたミラーリングに入っている。
     func isInOtherMirror(_ display: DisplayInfo) -> Bool {
         DisplayPower.isInOtherMirror(
             display.id, masters: DisplayProvider.mirrorMasters(), off: offDisplayIDs
