@@ -361,25 +361,22 @@ private struct PowerButton: View {
         store.offDisplayIDs.contains(display.id)
     }
 
-    private var isEnabled: Bool {
-        isOff || store.canTurnOff(display)
-    }
-
     var body: some View {
         Button {
             store.setPower(on: isOff, for: display)
         } label: {
             Image(systemName: "power")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(isOff || !isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+                .foregroundStyle(isOff ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
                 .frame(width: 22, height: 22)
                 .background(
-                    isOff || !isEnabled ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color.accentColor),
+                    isOff ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color.accentColor),
                     in: Circle()
                 )
         }
         .buttonStyle(.plain)
-        .disabled(!isEnabled)
+        // 最後の 1 台などオフにできない画面も、点いている見た目のままにする（押しても何も起きない。
+        // 無効の見た目にすると、オフの画面と見分けがつかない）。理由は、重ねたときの説明に出す。
         .help(helpText)
         .accessibilityLabel(isOff ? Text("Turn On") : Text("Turn Off"))
     }
