@@ -23,6 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItemController: StatusItemController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 単体テストは、このアプリの中で動く。テストのための起動では、画面やウィンドウに触る処理を始めない
+        // （起動中の DisplayDeck と二重にウィンドウを動かし、しまったまま終了してしまうため）。
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let store = DisplayStore()
         let nightShift = NightShiftStore()
         displayStore = store
