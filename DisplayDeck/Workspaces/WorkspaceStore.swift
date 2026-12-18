@@ -42,6 +42,10 @@ final class WorkspaceStore {
     /// 最小化されているウィンドウ。
     @ObservationIgnored private var minimized: Set<WindowRef> = []
     @ObservationIgnored private var mouseMonitor: Any?
+    @ObservationIgnored private var pendingRestore: Task<Void, Never>?
+    /// アプリが前面に来てから、最小化したウィンドウを戻すかを決めるまで待つ時間
+    /// （Dock のクリックなら、その間に macOS が自分で戻す）。
+    private static let restoreDelay: Duration = .milliseconds(300)
     /// 開いたばかりのウィンドウと、開いたときにマウスがあった画面。調べ直したあとに、その画面へ移す。
     @ObservationIgnored private var pendingNewWindows: [WindowRef: CGDirectDisplayID] = [:]
     /// ウィンドウが開いた知らせから、調べ直すまで待つ時間（開いた直後は、位置がまだ決まっていない）。
@@ -401,11 +405,30 @@ final class WorkspaceStore {
         }
     }
 
+    /// 前面に来たアプリに、見えているウィンドウが 1 枚も無く、最小化したウィンドウだけがあるとき、
+    /// その 1 枚をマウスがある画面に戻す（⌘Tab で選んだときのため。macOS は ⌘Tab では戻さない）。
+    private func restoreMinimizedWindowIfNeeded(pid: pid_t) {
+        pendingRestore?.cancel()
+        guard settings.opensOnMouseDisplay else { return }
+        pendingRestore = Task { [weak self] in
+            try? await Task.sleep(for: Self.restoreDelay)
+            guard !Task.isCancelled, let self, self.isTrusted,
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                  !WindowProvider.hasOpenWindow(pid: pid),
+                  let window = WindowProvider.minimizedWindows(pid: pid).first
+            else { return }
+            self.minimized.insert(window)
+            self.moveMinimizedWindowsUnderMouse()
+            WindowProvider.restore(window)
+        }
+    }
+
     /// アプリが前面に来た（⌘Tab・Dock のクリックなど）。
     /// 使っているウィンドウがしまわれていたら、マウスがある画面に出ているワークスペースへ移して出す。
     private func applicationDidActivate(pid: pid_t) {
         guard pid != ProcessInfo.processInfo.processIdentifier else { return }
         guard isTrusted else { return }
+        restoreMinimizedWindowIfNeeded(pid: pid)
         sync()
         guard let window = WindowProvider.focusedWindow(pid: pid), let tracked = windows[window] else { return }
 

@@ -66,15 +66,31 @@ enum WindowProvider {
         var result: [WindowRef] = []
         for app in NSWorkspace.shared.runningApplications
         where app.activationPolicy == .regular && app.processIdentifier != ownPID && !app.isTerminated {
-            let pid = app.processIdentifier
-            guard let elements: [AXUIElement] = value(of: applicationElement(pid: pid), kAXWindowsAttribute)
-            else { continue }
-            for element in elements where isStandard(element) {
-                let window = WindowRef(element: element, pid: pid)
-                if isMinimized(window) { result.append(window) }
-            }
+            result += minimizedWindows(pid: app.processIdentifier)
         }
         return result
+    }
+
+    /// そのアプリの、最小化されている普通のウィンドウ。
+    static func minimizedWindows(pid: pid_t) -> [WindowRef] {
+        standardWindows(pid: pid).filter(isMinimized)
+    }
+
+    /// そのアプリに、最小化されていない普通のウィンドウ（全画面表示も含む）が 1 枚でもあるか。
+    static func hasOpenWindow(pid: pid_t) -> Bool {
+        standardWindows(pid: pid).contains { !isMinimized($0) }
+    }
+
+    private static func standardWindows(pid: pid_t) -> [WindowRef] {
+        guard let elements: [AXUIElement] = value(of: applicationElement(pid: pid), kAXWindowsAttribute)
+        else { return [] }
+        return elements.filter(isStandard).map { WindowRef(element: $0, pid: pid) }
+    }
+
+    /// 最小化を解く。
+    @discardableResult
+    static func restore(_ window: WindowRef) -> Bool {
+        AXUIElementSetAttributeValue(window.element, kAXMinimizedAttribute as CFString, kCFBooleanFalse) == .success
     }
 
     /// 今、最小化されているか。
