@@ -492,7 +492,7 @@ final class WorkspaceStore {
     }
 
     /// アプリが前面に来た（⌘Tab・Dock のクリックなど）。
-    /// 使っているウィンドウがしまわれていたら、マウスがある画面に出ているワークスペースへ移して出す。
+    /// 設定がオンなら、使っているウィンドウをマウスがある画面へ持ってくる（しまわれていたら出す）。
     private func applicationDidActivate(pid: pid_t) {
         guard pid != ProcessInfo.processInfo.processIdentifier else { return }
         guard isTrusted else { return }
@@ -507,13 +507,16 @@ final class WorkspaceStore {
             .map { all[$0] }
         guard let target = underMouse ?? all.first, let visible = layout.visible[target.id] else { return }
 
+        // 設定がオフなら、選んだだけではウィンドウを動かさない（しまってあるものも、そのワークスペースに残す）。
+        guard settings.opensOnMouseDisplay else { return }
+
         if let parked = tracked.parked, layout.display(showing: tracked.workspace) == nil {
             // しまってあるウィンドウ: マウスがある画面に出す。
             WindowProvider.setFrame(
                 WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window
             )
             windows[window] = Tracked(workspace: visible)
-        } else if settings.opensOnMouseDisplay, tracked.parked == nil,
+        } else if tracked.parked == nil,
                   let frame = WindowProvider.frame(of: window),
                   let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
                   all[index].id != target.id {
