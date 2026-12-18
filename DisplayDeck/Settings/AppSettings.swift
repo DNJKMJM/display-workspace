@@ -6,7 +6,6 @@ import Observation
 final class AppSettings {
     private enum Key {
         static let workspaceCount = "workspaceCount"
-        static let bringsActivatedWindow = "bringsActivatedWindow"
         static let displayAliases = "displayAliases"
         static let lastWorkspaces = "lastWorkspaces"
         static let languageCode = "languageCode"
@@ -18,8 +17,6 @@ final class AppSettings {
 
     /// ワークスペースの数。
     private(set) var workspaceCount: Int
-    /// 前面に来たアプリのウィンドウが別の画面に見えているとき、マウスがある画面へ持ってくる。
-    private(set) var bringsActivatedWindow: Bool
     /// 画面の別名。キーは画面を見分ける値（`DisplayInfo.stableKey`）。
     private(set) var displayAliases: [String: String]
     /// 画面ごとの、最後に出していたワークスペース。
@@ -29,7 +26,8 @@ final class AppSettings {
 
     /// 「ワークスペースを出す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
     private(set) var showShortcut: ShortcutModifiers?
-    /// 新しく開いたウィンドウが別の画面に出たとき、マウスがある画面へ移す。
+    /// 開いたウィンドウ（新しいウィンドウ・最小化から戻したウィンドウ・⌘Tab や Dock で選んだアプリの
+    /// ウィンドウ）が別の画面に出たとき、マウスがある画面へ移す。
     private(set) var opensOnMouseDisplay: Bool
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -38,7 +36,6 @@ final class AppSettings {
         self.defaults = defaults
         let count = defaults.object(forKey: Key.workspaceCount) as? Int ?? WorkspaceLayout.defaultCount
         workspaceCount = SettingsRules.clampedWorkspaceCount(count)
-        bringsActivatedWindow = defaults.bool(forKey: Key.bringsActivatedWindow)
         displayAliases = defaults.dictionary(forKey: Key.displayAliases) as? [String: String] ?? [:]
         lastWorkspaces = defaults.dictionary(forKey: Key.lastWorkspaces) as? [String: Int] ?? [:]
         languageCode = SettingsRules.validLanguageCode(defaults.string(forKey: Key.languageCode))
@@ -60,11 +57,6 @@ final class AppSettings {
     func setWorkspaceCount(_ value: Int) {
         workspaceCount = SettingsRules.clampedWorkspaceCount(value)
         defaults.set(workspaceCount, forKey: Key.workspaceCount)
-    }
-
-    func setBringsActivatedWindow(_ value: Bool) {
-        bringsActivatedWindow = value
-        defaults.set(value, forKey: Key.bringsActivatedWindow)
     }
 
     func alias(for stableKey: String) -> String? {

@@ -309,7 +309,7 @@ final class WorkspaceStore {
 
     /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
     /// 少し待ってから調べ直し、そのウィンドウを登録する（画面の外に開いていたら、画面内へ戻す）。
-    /// - Parameter created: 新しく開いたウィンドウ（最小化から戻ったものは入らない）。
+    /// - Parameter created: 新しく開いた・最小化から戻ったウィンドウ。
     private func windowsDidChange(created: [WindowRef]) {
         if settings.opensOnMouseDisplay, !created.isEmpty {
             let all = screens()
@@ -331,7 +331,8 @@ final class WorkspaceStore {
         }
     }
 
-    /// 開いたばかりのウィンドウが、開いたときにマウスがあった画面と違う画面に出ていたら、その画面へ移す。
+    /// 開いた・最小化から戻ったばかりのウィンドウが、そのときマウスがあった画面と違う画面に出ていたら、
+    /// その画面へ移す。
     private func placeNewWindows() {
         let pending = pendingNewWindows
         pendingNewWindows = [:]
@@ -373,7 +374,7 @@ final class WorkspaceStore {
                 WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window
             )
             windows[window] = Tracked(workspace: visible)
-        } else if settings.bringsActivatedWindow, tracked.parked == nil,
+        } else if settings.opensOnMouseDisplay, tracked.parked == nil,
                   let frame = WindowProvider.frame(of: window),
                   let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
                   all[index].id != target.id {

@@ -20,8 +20,13 @@ struct SettingsView: View {
                         Text(verbatim: "\(count)").tag(count)
                     }
                 }
-                Toggle("Open new windows on the display with the pointer", isOn: opensOnMouseDisplay)
-                Toggle("Bring the selected app’s window to the current display", isOn: bringsActivatedWindow)
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle("Show opened windows on the display with the pointer", isOn: opensOnMouseDisplay)
+                    Text("Applies to new windows, windows restored from the Dock, and apps selected with ⌘Tab or the Dock.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Section {
@@ -114,10 +119,6 @@ struct SettingsView: View {
 
     private var opensOnMouseDisplay: Binding<Bool> {
         Binding(get: { settings.opensOnMouseDisplay }, set: { settings.setOpensOnMouseDisplay($0) })
-    }
-
-    private var bringsActivatedWindow: Binding<Bool> {
-        Binding(get: { settings.bringsActivatedWindow }, set: { settings.setBringsActivatedWindow($0) })
     }
 
     private func alias(for display: DisplayInfo) -> Binding<String> {
