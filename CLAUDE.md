@@ -11,6 +11,8 @@ xcodebuild -project DisplayDeck.xcodeproj -scheme DisplayDeck -derivedDataPath b
 # テスト
 xcodebuild -project DisplayDeck.xcodeproj -scheme DisplayDeck -derivedDataPath build test
 
+# テストは上の簡易な署名のまま実行する（開発用の署名で実行すると、部品の数だけキーチェーンの確認画面が出る）
+
 # ビルド（開発用の署名「DisplayDeck Dev」がキーチェーンにある開発機だけ。ビルドし直してもアクセシビリティの許可が残る）
 xcodebuild -project DisplayDeck.xcodeproj -scheme DisplayDeck -derivedDataPath build build CODE_SIGN_IDENTITY="DisplayDeck Dev"
 
@@ -24,6 +26,7 @@ open build/Build/Products/Debug/DisplayDeck.app
 - CoreGraphics・`NSScreen` からディスプレイ情報を読むのは `DisplayProvider` だけ。ビューから直接呼ばない
 - アクセシビリティ API（`AX…`）でウィンドウを調べる・動かすのは `WindowProvider` だけ
 - 画面に出す文字列は英語で書き、`Localizable.xcstrings` に 8 言語（ja・ko・zh-Hans・zh-Hant・es・fr・de・pt-BR）の訳を足す。言語を増やすときは `SettingsRules.languages` と `project.pbxproj` の `knownRegions` にも足す
+- Carbon（ショートカットの登録）に触るのは `Shortcuts/HotKeyCenter.swift` だけ
 - 外部ライブラリを足さない（足す必要が出たら先に相談する）
 - Apple の開発チーム ID・個人名・個人のメールをプロジェクトファイルやソースに書かない。コミットの作者はこのリポの設定（アプリ名義）のまま変えない
 

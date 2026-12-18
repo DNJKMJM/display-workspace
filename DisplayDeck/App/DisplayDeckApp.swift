@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var nightShiftStore: NightShiftStore?
     private var workspaceStore: WorkspaceStore?
     private var settingsWindowController: SettingsWindowController?
+    private var shortcutController: ShortcutController?
     private var signalSources: [DispatchSourceSignal] = []
     private var statusItemController: StatusItemController?
 
@@ -32,8 +33,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.relaunch(arguments: [WorkspaceStore.afterPermissionArgument])
         }
         workspaceStore = workspaces
+        let shortcuts = ShortcutController(settings: settings, workspaces: workspaces)
+        shortcutController = shortcuts
         let settingsWindow = SettingsWindowController { [weak self] in
-            SettingsView(settings: settings, displayStore: store, workspaces: workspaces) {
+            SettingsView(settings: settings, displayStore: store, workspaces: workspaces, shortcuts: shortcuts) {
                 self?.relaunch(arguments: [])
             }
         }

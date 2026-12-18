@@ -10,6 +10,8 @@ final class AppSettings {
         static let displayAliases = "displayAliases"
         static let lastWorkspaces = "lastWorkspaces"
         static let languageCode = "languageCode"
+        static let showShortcut = "showShortcutModifiers"
+        static let moveShortcut = "moveShortcutModifiers"
         /// macOS が、アプリの表示言語を決めるのに読むキー。
         static let appleLanguages = "AppleLanguages"
     }
@@ -25,6 +27,11 @@ final class AppSettings {
     /// 表示言語。nil はシステムに合わせる。
     private(set) var languageCode: String?
 
+    /// 「ワークスペースを出す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
+    private(set) var showShortcut: ShortcutModifiers?
+    /// 「ウィンドウを移す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
+    private(set) var moveShortcut: ShortcutModifiers?
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -35,6 +42,26 @@ final class AppSettings {
         displayAliases = defaults.dictionary(forKey: Key.displayAliases) as? [String: String] ?? [:]
         lastWorkspaces = defaults.dictionary(forKey: Key.lastWorkspaces) as? [String: Int] ?? [:]
         languageCode = SettingsRules.validLanguageCode(defaults.string(forKey: Key.languageCode))
+        let shortcuts = ShortcutModifiers.resolved(
+            show: .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow),
+            move: .fromStored(defaults.object(forKey: Key.moveShortcut) as? Int, default: .defaultMove)
+        )
+        showShortcut = shortcuts.show
+        moveShortcut = shortcuts.move
+    }
+
+    /// 「移す」と同じ組み合わせは受け付けない。
+    func setShowShortcut(_ modifiers: ShortcutModifiers?) {
+        guard modifiers == nil || modifiers != moveShortcut else { return }
+        showShortcut = modifiers
+        defaults.set(modifiers?.rawValue ?? 0, forKey: Key.showShortcut)
+    }
+
+    /// 「出す」と同じ組み合わせは受け付けない。
+    func setMoveShortcut(_ modifiers: ShortcutModifiers?) {
+        guard modifiers == nil || modifiers != showShortcut else { return }
+        moveShortcut = modifiers
+        defaults.set(modifiers?.rawValue ?? 0, forKey: Key.moveShortcut)
     }
 
     func setWorkspaceCount(_ value: Int) {
