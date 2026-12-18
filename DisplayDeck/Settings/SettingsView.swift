@@ -19,6 +19,8 @@ struct SettingsView: View {
     /// 保存してある値。
     @State private var saved: SettingsDraft
     @State private var loginItemFailed = false
+    /// 全部出したときの、設定の中身の高さ（測った値）。
+    @State private var formHeight: CGFloat?
 
     /// 設定を出している間のパネルの幅。
     static let width: CGFloat = 520
@@ -50,16 +52,21 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
-            // 画面に収まるなら全部出す。収まらない（画面が低い）ときは、中をスクロールさせる。
-            ViewThatFits(in: .vertical) {
-                form.fixedSize(horizontal: false, vertical: true)
+            // 画面に収まるなら、中身の高さのまま全部出す。収まらない（画面が低い）ときは、
+            // 高さを上限で止めて、中をスクロールさせる。
+            if let formHeight, formHeight > maxFormHeight {
                 form.frame(height: maxFormHeight)
+            } else {
+                form
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { formHeight = $0 }
             }
-            .frame(maxHeight: maxFormHeight)
             Divider()
             buttons
         }
         .frame(width: Self.width)
+        // 画面の構成が変わったら、収まるかどうかを測り直す。
+        .onChange(of: maxFormHeight) { formHeight = nil }
     }
 
     /// 設定の中身の高さの上限。いちばん低い画面でも、メニューバーの下に収まるようにする。
