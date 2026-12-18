@@ -193,12 +193,43 @@ final class WorkspaceStore {
         }
     }
 
+    /// ワークスペースを、マウスがある画面に出す（ショートカット用）。
+    func showOnDisplayUnderMouse(_ workspace: Int) {
+        refreshTrust()
+        guard isTrusted, (0..<layout.count).contains(workspace) else { return }
+        let all = screens()
+        let target = WindowProvider.mouseLocation()
+            .flatMap { WindowPlacement.index(containing: $0, in: all.map(\.bounds)) }
+            .map { all[$0] } ?? all.first
+        guard let target, let display = displayStore.displays.first(where: { $0.id == target.id }) else { return }
+        show(workspace, on: display)
+    }
+
+    /// 今使っているウィンドウを、別のワークスペースへ移す（ショートカット用）。
+    func moveFocusedWindow(to workspace: Int) {
+        refreshTrust()
+        guard isTrusted else { return }
+        sync()
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              let window = WindowProvider.focusedWindow(pid: app.processIdentifier)
+        else { return }
+        move(window, to: workspace)
+    }
+
     /// 「移す」の対象のウィンドウを、別のワークスペースへ移す。
     func moveTargetWindow(to workspace: Int) {
-        guard isTrusted, (0..<layout.count).contains(workspace),
-              let window = moveTargetWindow, let tracked = windows[window],
+        guard let window = moveTargetWindow, move(window, to: workspace) else { return }
+        moveTarget = moveTarget.map { MoveTarget(appName: $0.appName, workspace: workspace) }
+    }
+
+    /// ウィンドウ 1 枚を、別のワークスペースへ移す。
+    /// - Returns: 移したら true。
+    @discardableResult
+    private func move(_ window: WindowRef, to workspace: Int) -> Bool {
+        guard isTrusted, (0..<layout.count).contains(workspace), let tracked = windows[window],
               tracked.workspace != workspace, let frame = WindowProvider.frame(of: window)
-        else { return }
+        else { return false }
         let all = screens()
         let bounds = all.map(\.bounds)
         let current = WindowPlacement.index(ofDisplayContaining: frame, in: bounds).map { all[$0] }
@@ -212,7 +243,7 @@ final class WorkspaceStore {
         } else {
             // 移す先がしまわれている: このウィンドウもしまう。
             let home = current ?? all.first
-            guard let home else { return }
+            guard let home else { return false }
             let others = bounds.filter { $0 != home.bounds }
             windows[window] = Tracked(
                 workspace: workspace, parked: tracked.parked ?? (frame, home.bounds)
@@ -221,7 +252,7 @@ final class WorkspaceStore {
                 WindowPlacement.parkedOrigin(size: frame.size, on: home.bounds, others: others), of: window
             )
         }
-        moveTarget = moveTarget.map { MoveTarget(appName: $0.appName, workspace: workspace) }
+        return true
     }
 
     /// ワークスペースの数を変える。無くなるワークスペースのウィンドウは、最後のワークスペースへ移す。

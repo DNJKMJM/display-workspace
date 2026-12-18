@@ -5,6 +5,7 @@ struct SettingsView: View {
     let settings: AppSettings
     let displayStore: DisplayStore
     let workspaces: WorkspaceStore
+    let shortcuts: ShortcutController
     /// 言語を変えたあとに、アプリを起動し直す。
     let relaunch: () -> Void
 
@@ -20,6 +21,22 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Bring the selected app’s window to the current display", isOn: bringsActivatedWindow)
+            }
+
+            Section {
+                shortcutPicker(
+                    "Show a workspace", selected: settings.showShortcut, other: settings.moveShortcut,
+                    failed: shortcuts.showFailed
+                ) { shortcuts.setShow($0) }
+                shortcutPicker(
+                    "Move the window to a workspace", selected: settings.moveShortcut,
+                    other: settings.showShortcut, failed: shortcuts.moveFailed
+                ) { shortcuts.setMove($0) }
+            } header: {
+                Text("Keyboard Shortcuts")
+            } footer: {
+                Text("Press together with a number key: 1 for A, 2 for B, and so on.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section("Display Names") {
@@ -52,7 +69,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
+        .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -60,7 +77,43 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
 
     private var workspaceCount: Binding<Int> {
-        Binding(get: { settings.workspaceCount }, set: { workspaces.setCount($0) })
+        Binding(
+            get: { settings.workspaceCount },
+            set: {
+                workspaces.setCount($0)
+                shortcuts.apply()
+            }
+        )
+    }
+
+    /// 数字キーと一緒に押すキーの選択欄。もう片方のショートカットが使っている組み合わせは出さない。
+    @ViewBuilder
+    private func shortcutPicker(
+        _ title: LocalizedStringKey, selected: ShortcutModifiers?, other: ShortcutModifiers?,
+        failed: Bool, set: @escaping (ShortcutModifiers?) -> Void
+    ) -> some View {
+        let digits = settings.workspaceCount > 1 ? "1–\(settings.workspaceCount)" : "1"
+        // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+            Picker(title, selection: Binding(
+                get: { selected?.rawValue ?? 0 },
+                set: { set($0 == 0 ? nil : ShortcutModifiers(rawValue: $0)) }
+            )) {
+                Text("Don’t use").tag(0)
+                ForEach(ShortcutModifiers.choices.filter { $0 != other }, id: \.rawValue) { choice in
+                    Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if failed {
+            Text("This combination can’t be used")
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
     }
 
     private var bringsActivatedWindow: Binding<Bool> {

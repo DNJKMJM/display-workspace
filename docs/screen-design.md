@@ -6,7 +6,7 @@
 |---|---|---|
 | メニューバーのアイコン | 起動すると常に出る（Dock には出ない）。記号はモニターの手前に MacBook が重なった形（SF Symbols の `desktopcomputer.and.macbook`）。この記号が無い macOS 14 ではモニター 2 枚（`display.2`） | 実装済み |
 | パネル（ポップオーバー） | アイコンをクリック。パネルの外をクリックすると閉じる | 実装済み（一覧・倍率・明るさ・オン/オフ・Night Shift・ワークスペースの切り替え） |
-| 設定（ウィンドウ） | パネルの「Settings…」を押す。開いている間も Dock には出ない | 実装済み（キーボードショートカットの設定は未着手） |
+| 設定（ウィンドウ） | パネルの「Settings…」を押す。開いている間も Dock には出ない | 実装済み |
 
 表示言語は英語を基本とし、日本語訳を持つ（Mac の言語設定に従う）。
 
@@ -101,7 +101,7 @@ Night Shift の操作:
 
 ### 設定のウィンドウ
 
-幅 440pt。macOS 標準の、区画に分かれた設定の形（`Form` の grouped）。
+幅 520pt。macOS 標準の、区画に分かれた設定の形（`Form` の grouped）。
 
 ```
 ┌ DisplayDeck Settings ───────────────────┐
@@ -109,6 +109,12 @@ Night Shift の操作:
 │   Number of workspaces      [ 3    ▾ ]  │
 │   Bring the selected app’s window       │
 │   to the current display        ( ○)    │
+│ Keyboard Shortcuts                      │
+│   Show a workspace                                      │
+│   [ ⌃Control + ⌥Option + 1–3 ▾]                         │  選択欄。Don’t use と 10 通りの組み合わせ
+│   Move the window to a workspace                        │
+│   [ ⌃Control + ⌥Option + ⇧Shift + 1–3 ▾]                │
+│   Press together with a number key: …   │
 │ Display Names                           │
 │   Built-in Retina Display  [         ]  │  入力欄。空のときは macOS の名前を薄く出す
 │   LG SMART UHD             [ Desk    ]  │
@@ -124,6 +130,8 @@ Night Shift の操作:
 - 言語の選択肢の名前は、その言語での呼び名で出す（訳さない）
 - ログイン時に起動の切り替えに失敗したら「Couldn’t change the login setting」を出す
 - 別名の欄は、つながっている画面の分だけ出す
+- ショートカットの選択欄は、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れるため。選んだ組み合わせは省略せずに全部出す）
+- ショートカットの選択肢は「記号とキーの名前 + 数字の範囲」（例: `⌃Control + ⌥Option + 1–3`。範囲はワークスペースの数に合わせる。キーの名前はキーボードの刻印と同じ英語のままで、訳さない）。もう片方のショートカットが使っている組み合わせは出さない。登録を断られたら、欄の下に「This combination can’t be used」を出す
 
 ### パネル（今後の形。未実装）
 

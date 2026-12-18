@@ -18,10 +18,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var nightShiftStore: NightShiftStore?
     private var workspaceStore: WorkspaceStore?
     private var settingsWindowController: SettingsWindowController?
+    private var shortcutController: ShortcutController?
     private var signalSources: [DispatchSourceSignal] = []
     private var statusItemController: StatusItemController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 単体テストは、このアプリの中で動く。テストのための起動では、画面やウィンドウに触る処理を始めない
+        // （起動中の DisplayDeck と二重にウィンドウを動かし、しまったまま終了してしまうため）。
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let store = DisplayStore()
         let nightShift = NightShiftStore()
         displayStore = store
@@ -32,8 +36,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.relaunch(arguments: [WorkspaceStore.afterPermissionArgument])
         }
         workspaceStore = workspaces
+        let shortcuts = ShortcutController(settings: settings, workspaces: workspaces)
+        shortcutController = shortcuts
         let settingsWindow = SettingsWindowController { [weak self] in
-            SettingsView(settings: settings, displayStore: store, workspaces: workspaces) {
+            SettingsView(settings: settings, displayStore: store, workspaces: workspaces, shortcuts: shortcuts) {
                 self?.relaunch(arguments: [])
             }
         }

@@ -32,6 +32,9 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `LoginItem` | `Settings/` | ログイン時に起動の設定（`SMAppService`） |
 | `SettingsView` | `Settings/` | 設定のウィンドウの中身 |
 | `SettingsWindowController` | `App/` | 設定のウィンドウを開く |
+| `ShortcutModifiers` | `Shortcuts/` | 数字キーと一緒に押すキーの組み合わせ（選べる組み合わせ・保存値の検査・2 つが同じにならないようにする）。macOS に触らない計算 |
+| `HotKeyCenter` | `Shortcuts/` | ショートカットを macOS に登録し、押されたら知らせる。Carbon に触るのはここだけ |
+| `ShortcutController` | `Shortcuts/` | 設定に合わせて登録をやり直し、押されたら `WorkspaceStore` を呼ぶ |
 | `PrivateAPI.DisplayServicesBrightness` | `PrivateAPI/` | 内蔵ディスプレイの明るさ。外には `canChange` / `brightness(of:)` / `setBrightness(_:of:)` の 3 つだけを見せる |
 
 ### 使っている macOS の API（公開）
@@ -55,6 +58,7 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `NSWorkspace.didActivateApplicationNotification` | アプリが前面に来たことを知る（しまってあるウィンドウを出すため） |
 | `CGEvent(source:).location` | マウスがある画面を知る |
 | `CGDisplayVendorNumber` / `CGDisplayModelNumber` / `CGDisplaySerialNumber` | 画面を見分ける値を作る |
+| `RegisterEventHotKey` / `InstallEventHandler`（Carbon） | どのアプリを使っているときでも効くショートカットの登録。許可は要らない |
 | `SMAppService.mainApp` | ログイン時に起動の登録・解除 |
 | `UserDefaults`（`AppleLanguages`） | アプリの表示言語を変える（起動し直しで反映） |
 | `DistributedNotificationCenter`（`com.apple.accessibility.api`） | システム設定でアクセシビリティの許可が切り替わったことを知る。公開の API だが、通知の名前は公式の説明に載っていない。届かなくても、パネルを開いている間の読み直しと「起動し直す」ボタンで補う |
