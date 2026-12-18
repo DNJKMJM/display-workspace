@@ -125,6 +125,32 @@ enum WindowProvider {
         CGEvent(source: nil)?.location
     }
 
+    /// Dock のアイコン。
+    enum DockItem: Equatable {
+        /// アプリのアイコン（そのアプリの `.app` の場所）。
+        case application(URL)
+        /// ゴミ箱（開くのは Finder のウィンドウ）。
+        case trash
+    }
+
+    /// その位置にある Dock のアイコン。アプリでもゴミ箱でもなければ nil。
+    static func dockItem(at point: CGPoint) -> DockItem? {
+        var element: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(
+            AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &element
+        ) == .success, let element, let subrole: String = value(of: element, kAXSubroleAttribute)
+        else { return nil }
+        switch subrole {
+        case "AXApplicationDockItem":
+            let url: URL? = value(of: element, kAXURLAttribute)
+            return url.map(DockItem.application)
+        case "AXTrashDockItem":
+            return .trash
+        default:
+            return nil
+        }
+    }
+
     // MARK: - 動かす
 
     /// ウィンドウを動かす（大きさは変えない）。
