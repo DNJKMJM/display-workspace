@@ -417,13 +417,19 @@ final class WorkspaceStore {
     }
 
     /// Dock の、いま前面にあるアプリのアイコンが押されたら、選び直しとして扱う。
+    /// Finder が前面にあるときのゴミ箱も同じ（ゴミ箱のウィンドウは Finder のもの）。
     private func dockWasClicked() {
         guard isTrusted, settings.opensOnMouseDisplay,
               let point = WindowProvider.mouseLocation(),
-              let clicked = WindowProvider.dockApplicationURL(at: point),
-              let front = NSWorkspace.shared.frontmostApplication?.bundleURL,
-              clicked.standardizedFileURL == front.standardizedFileURL
+              let item = WindowProvider.dockItem(at: point),
+              let front = NSWorkspace.shared.frontmostApplication
         else { return }
+        switch item {
+        case .application(let url):
+            guard url.standardizedFileURL == front.bundleURL?.standardizedFileURL else { return }
+        case .trash:
+            guard front.bundleIdentifier == "com.apple.finder" else { return }
+        }
         reselectFrontmostApplicationIfUnchanged()
     }
 
