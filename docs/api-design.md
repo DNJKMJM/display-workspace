@@ -9,7 +9,7 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | 型 | 置き場所 | 役割 |
 |---|---|---|
 | `DisplayDeckApp` | `App/` | 起動点。ウィンドウは持たない |
-| `AppDelegate` | `App/` | 起動時に `DisplayStore` と `StatusItemController` を作る |
+| `AppDelegate` | `App/` | 起動時に各ストアと `StatusItemController` を作る。終了時・終了命令（SIGTERM / SIGINT / SIGHUP）を受けたときに、しまったウィンドウと暗くした画面を戻す |
 | `StatusItemController` | `App/` | メニューバーのアイコン（`NSStatusItem`）と、クリックで開くポップオーバー（`NSPopover`） |
 | `DisplayInfo` | `Displays/` | ディスプレイ 1 台分の情報（値型）。表示用の文字列を作る計算もここ |
 | `DisplayProvider` | `Displays/` | macOS からディスプレイの一覧と表示モードを読み、解像度を切り替える。CoreGraphics と `NSScreen` に触るのはここだけ |
@@ -22,7 +22,11 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `NightShiftStore` | `Displays/` | Night Shift の状態を保持して SwiftUI に見せる。パネルを開いている間の読み直し |
 | `DisplayPower` | `Displays/` | 画面のオン/オフの判定（最後の 1 台はオフにできない・暗くする手段の選び方・ミラーの相手の選び方・ほかで組まれたミラーの見分け・戻すときの明るさ）。macOS に触らない計算 |
 | `Brightness` | `Displays/` | 明るさの値（0〜1）を範囲に収める・「75%」の形にする計算 |
-| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`PowerButton` がオン/オフのボタン、`BrightnessControl` が明るさのスライダー、`NightShiftSection` が Night Shift の区画 |
+| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`PowerButton` がオン/オフのボタン、`BrightnessControl` が明るさのスライダー、`NightShiftSection` が Night Shift の区画、`WorkspaceSwitcher` がワークスペースのボタン、`WorkspacePermissionSection` が許可の案内 |
+| `WorkspaceLayout` | `Workspaces/` | どの画面にどのワークスペースを出しているか（出す・入れ替える・画面の増減に合わせる・名前）。macOS に触らない計算 |
+| `WindowPlacement` | `Workspaces/` | ウィンドウの置き場所の計算（しまう位置・画面に収める・どの画面の上にあるか）。macOS に触らない計算 |
+| `WindowProvider` / `WindowRef` | `Workspaces/` | アクセシビリティ API で、ほかのアプリのウィンドウを調べて動かす。許可の確認と、システム設定を開く処理もここ。アクセシビリティ API に触るのはここだけ |
+| `WorkspaceStore` | `Workspaces/` | ワークスペースの状態（許可・割り当て・ウィンドウの記録）を保持し、出す・しまう・調べ直す。画面の構成変更とアプリの前面切り替えを受ける |
 | `PrivateAPI.DisplayServicesBrightness` | `PrivateAPI/` | 内蔵ディスプレイの明るさ。外には `canChange` / `brightness(of:)` / `setBrightness(_:of:)` の 3 つだけを見せる |
 
 ### 使っている macOS の API（公開）
@@ -39,6 +43,12 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `CGBeginDisplayConfiguration` / `CGConfigureDisplayWithDisplayMode` / `CGCompleteDisplayConfiguration(.permanently)` | 解像度の切り替え（再起動後も残る） |
 | `CGConfigureDisplayMirrorOfDisplay` / `CGCompleteDisplayConfiguration(.forAppOnly)` / `CGDisplayMirrorsDisplay` | 画面のオフ: ミラーリングを組む・解く・読む。`.forAppOnly` なので、アプリが終了すると macOS が元に戻す |
 | `CGSetDisplayTransferByFormula` / `CGDisplayRestoreColorSyncSettings` | 画面のオフ: 指定した画面の映像を真っ黒にする・色の設定を戻す |
+| `AXIsProcessTrusted` / `AXIsProcessTrustedWithOptions` | アクセシビリティの許可の確認と、システム設定の一覧への登録 |
+| `AXUIElementCreateApplication` / `AXUIElementCopyAttributeValue`（`AXWindows`・`AXFocusedWindow`・`AXPosition`・`AXSize`・`AXSubrole`・`AXMinimized`・`AXFullScreen`） | ほかのアプリのウィンドウの一覧・位置・大きさ・種類を読む |
+| `AXUIElementSetAttributeValue`（`AXPosition`・`AXSize`） | ウィンドウを動かす・大きさを変える |
+| `AXUIElementSetMessagingTimeout` | 応答しないアプリを待つ時間を 0.5 秒に抑える |
+| `NSWorkspace.didActivateApplicationNotification` | アプリが前面に来たことを知る（しまってあるウィンドウを出すため） |
+| `CGEvent(source:).location` | マウスがある画面を知る |
 | `NSScreen.localizedName` | モニター名 |
 | `NSApplication.didChangeScreenParametersNotification` | 抜き差し・解像度変更の検知 |
 

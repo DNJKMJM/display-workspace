@@ -14,7 +14,8 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Adjust the brightness of external displays via DDC/CI (needs a monitor and a connection that pass DDC commands; many docks and adapters do not)
 - [x] Night Shift: on/off and color temperature
 - [x] Turn each display off and on again. An off display is mirrored onto a lit one, so its windows and the pointer move to the display that stays on, and then darkened (brightness to zero, DDC/CI standby, or a black image for monitors that support neither)
-- [ ] Workspaces: choose which display shows which workspace, and swap displays — planned
+- [x] Workspaces (basic): pick which workspace each display shows, and swap two displays. Needs the Accessibility permission
+- [ ] Workspaces: keyboard shortcuts, moving a window to another workspace, settings — planned
 - [ ] Presets — planned
 
 DisplayDeck does not tile your windows, does not require disabling SIP, and does not depend on other tools.
@@ -23,6 +24,7 @@ DisplayDeck does not tile your windows, does not require disabling SIP, and does
 
 - External brightness (DDC/CI) has not been verified on real hardware yet: the development machine has no monitor that answers DDC/CI. Displays that do not answer are shown as unsupported.
 - Turning a display off is not a real disconnect. On monitors without DDC/CI the backlight stays on (the image is black). Windows gathered on the remaining display do not move back when you turn the display on again. A monitor put into standby may need its own power button to wake up.
+- Workspaces hide windows by moving them just outside the screen. If DisplayDeck is force-quit, those windows stay there until you start DisplayDeck again (it brings them back on launch).
 - With two or more external displays, external brightness is disabled for all of them (the app cannot yet tell which DDC channel belongs to which display).
 - Tested only on macOS 26. macOS 14 and 15 build but are untested.
 
@@ -76,10 +78,11 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - 外付けディスプレイの明るさの調整（DDC/CI に対応したモニターで、命令が届く接続のときだけ。ドッキングステーションや変換アダプタ経由では使えないことが多い）
 - Night Shift のオン/オフと強さ
 - 画面ごとのオン・オフ（オフにした画面のウィンドウとマウスは、点いている画面に集まります。暗くする方法は、明るさ 0・DDC/CI のスタンバイ・どちらも使えないモニターでは黒い映像）
+- ワークスペース（基本）: 画面ごとに出すワークスペースを選ぶ・画面同士の中身を入れ替える。アクセシビリティの許可が必要です
 
 ### これから作るもの
 
-- ワークスペース（どの画面に何を出すかを選ぶ・画面同士の中身を入れ替える）
+- ワークスペースの残り（キーボードショートカット・ウィンドウを別のワークスペースへ移す・設定）
 - プリセット
 
 ウィンドウを自動で並べる機能（タイル表示）はありません。SIP をオフにする必要はなく、ほかのツールにも依存しません。
@@ -88,6 +91,7 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 
 - 外付けの明るさ（DDC/CI）は、実機での動作をまだ確かめられていません（開発機に DDC/CI に応答するモニターが無いため）。応答しないモニターは「変更できない」と表示されます。
 - 画面のオフは、本当の切断ではありません。DDC/CI に対応していないモニターは、バックライトが点いたまま（映像が黒）になります。点いている画面に集まったウィンドウは、オンに戻しても元の画面へは自動で戻りません。スタンバイにしたモニターは、本体のボタンでないと戻らないことがあります。
+- ワークスペースは、ウィンドウを画面のすぐ外へ動かして「しまい」ます。DisplayDeck を強制終了すると、しまったウィンドウは画面の外に残ります。DisplayDeck を起動し直すと、画面内に戻ります。
 - 外付けが 2 台以上のときは、外付けの明るさはすべて無効になります（どの DDC の出口がどのモニターかを、まだ見分けられないため）。
 - 動作を確かめたのは macOS 26 だけです。macOS 14・15 はビルド対象ですが未確認です。
 

@@ -22,6 +22,11 @@ enum DisplayProvider {
         return DisplayInfo.sorted(displays)
     }
 
+    /// 画面の位置と大きさ（メインの画面の左上が原点、下向きが正）。
+    static func bounds(of id: CGDirectDisplayID) -> CGRect {
+        CGDisplayBounds(id)
+    }
+
     /// これまでに取れたモニター名。
     private static var knownNames: [CGDirectDisplayID: String] = [:]
 

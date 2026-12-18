@@ -240,6 +240,17 @@
         }
       }
     },
+    "Open Accessibility Settings" : {
+      "comment" : "アクセシビリティの許可の案内のボタン",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティの設定を開く"
+          }
+        }
+      }
+    },
     "Quit DisplayDeck" : {
       "comment" : "終了ボタン",
       "localizations" : {
@@ -273,6 +284,17 @@
         }
       }
     },
+    "To move windows between workspaces, allow DisplayDeck in Accessibility settings." : {
+      "comment" : "アクセシビリティの許可の案内",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワークスペースでウィンドウを出し入れするには、システム設定のアクセシビリティで DisplayDeck を許可してください。"
+          }
+        }
+      }
+    },
     "Turn Off" : {
       "comment" : "画面のオン/オフのボタン",
       "localizations" : {
@@ -302,6 +324,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ミラーリング中は変更できません"
+          }
+        }
+      }
+    },
+    "Workspace %@" : {
+      "comment" : "ワークスペースのボタンの読み上げ用。%@ は A・B・C",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワークスペース %@"
+          }
+        }
+      }
+    },
+    "Workspaces" : {
+      "comment" : "ワークスペースの案内の見出し",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワークスペース"
           }
         }
       }
