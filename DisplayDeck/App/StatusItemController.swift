@@ -12,6 +12,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let settings: AppSettings
     private var screenObserver: NSObjectProtocol?
     private var pendingReopen: Task<Void, Never>?
+    /// 位置を直すために、いったん閉じているところ（すぐ開き直すので、出していた中身を変えない）。
+    private var isRepositioning = false
 
     /// 解像度が変わってから、メニューバーのアイコンの位置が落ち着くまで待つ時間。
     private static let reopenDelay: Duration = .milliseconds(600)
@@ -79,7 +81,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         workspaceStore.panelDidClose()
         // 次に開いたときは、画面の一覧から始める。適用していない設定の変更があれば、
         // 設定のまま残す（開いたときに、適用するか元に戻すかを選べるように）。
-        if !panelState.hasUnappliedChanges(settings: settings) {
+        if isRepositioning {
+            isRepositioning = false
+        } else if !panelState.hasUnappliedChanges(settings: settings) {
             panelState.settingsDraft = nil
             panelState.showsSettings = false
         }
@@ -108,6 +112,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// 画面の外にはみ出す。いったん閉じ、アイコンの位置が落ち着いてから開き直す。
     private func repositionPopover() {
         guard popover.isShown || pendingReopen != nil else { return }
+        isRepositioning = popover.isShown
         popover.close()
         pendingReopen?.cancel()
         pendingReopen = Task { [weak self] in

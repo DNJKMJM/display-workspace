@@ -50,12 +50,26 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
-            form
+            // 画面に収まるなら全部出す。収まらない（画面が低い）ときは、中をスクロールさせる。
+            ViewThatFits(in: .vertical) {
+                form.fixedSize(horizontal: false, vertical: true)
+                form.frame(height: maxFormHeight)
+            }
+            .frame(maxHeight: maxFormHeight)
             Divider()
             buttons
         }
         .frame(width: Self.width)
     }
+
+    /// 設定の中身の高さの上限。いちばん低い画面でも、メニューバーの下に収まるようにする。
+    private var maxFormHeight: CGFloat {
+        let lowest = displayStore.displays.map(\.pointHeight).min() ?? 800
+        return max(CGFloat(lowest) - Self.reservedHeight, 300)
+    }
+
+    /// メニューバー・見出し・下のボタン・余白のぶん。
+    private static let reservedHeight: CGFloat = 170
 
     private var header: some View {
         HStack(spacing: 8) {
@@ -142,7 +156,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private static let version =
