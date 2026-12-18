@@ -93,15 +93,22 @@ struct SettingsView: View {
         failed: Bool, set: @escaping (ShortcutModifiers?) -> Void
     ) -> some View {
         let digits = settings.workspaceCount > 1 ? "1–\(settings.workspaceCount)" : "1"
-        Picker(title, selection: Binding(
-            get: { selected?.rawValue ?? 0 },
-            set: { set($0 == 0 ? nil : ShortcutModifiers(rawValue: $0)) }
-        )) {
-            Text("Don’t use").tag(0)
-            ForEach(ShortcutModifiers.choices.filter { $0 != other }, id: \.rawValue) { choice in
-                Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
+        // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+            Picker(title, selection: Binding(
+                get: { selected?.rawValue ?? 0 },
+                set: { set($0 == 0 ? nil : ShortcutModifiers(rawValue: $0)) }
+            )) {
+                Text("Don’t use").tag(0)
+                ForEach(ShortcutModifiers.choices.filter { $0 != other }, id: \.rawValue) { choice in
+                    Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
+                }
             }
+            .labelsHidden()
+            .fixedSize()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         if failed {
             Text("This combination can’t be used")
                 .font(.caption)
