@@ -6,10 +6,22 @@ struct PanelView: View {
     let nightShift: NightShiftStore
     let workspaces: WorkspaceStore
     let settings: AppSettings
-    let openSettings: () -> Void
+    let shortcuts: ShortcutController
+    let state: PanelState
     let relaunch: () -> Void
 
     var body: some View {
+        if state.showsSettings {
+            SettingsView(
+                settings: settings, displayStore: store, workspaces: workspaces, shortcuts: shortcuts,
+                state: state, relaunch: relaunch, back: { state.showsSettings = false }
+            )
+        } else {
+            list
+        }
+    }
+
+    private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
@@ -50,7 +62,23 @@ struct PanelView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            footerButton("Settings…", action: openSettings)
+            Button {
+                state.showsSettings = true
+            } label: {
+                HStack {
+                    Text("Settings")
+                    Spacer()
+                    if state.hasUnappliedChanges(settings: settings) {
+                        Text("Unapplied changes")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
             Divider()
             footerButton("Quit DisplayDeck") {
                 NSApplication.shared.terminate(nil)

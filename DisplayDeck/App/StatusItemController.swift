@@ -8,6 +8,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let displayStore: DisplayStore
     private let nightShiftStore: NightShiftStore
     private let workspaceStore: WorkspaceStore
+    private let panelState = PanelState()
+    private let settings: AppSettings
     private var screenObserver: NSObjectProtocol?
     private var pendingReopen: Task<Void, Never>?
 
@@ -16,11 +18,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     init(
         displayStore: DisplayStore, nightShiftStore: NightShiftStore, workspaceStore: WorkspaceStore,
-        settings: AppSettings, openSettings: @escaping () -> Void, relaunch: @escaping () -> Void
+        settings: AppSettings, shortcuts: ShortcutController, relaunch: @escaping () -> Void
     ) {
         self.displayStore = displayStore
         self.nightShiftStore = nightShiftStore
         self.workspaceStore = workspaceStore
+        self.settings = settings
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         popover = NSPopover()
         super.init()
@@ -31,11 +34,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.contentViewController = NSHostingController(
             rootView: PanelView(
                 store: displayStore, nightShift: nightShiftStore, workspaces: workspaceStore,
-                settings: settings,
-                openSettings: { [weak self] in
-                    self?.popover.performClose(nil)
-                    openSettings()
-                },
+                settings: settings, shortcuts: shortcuts, state: panelState,
                 relaunch: relaunch
             )
         )
@@ -78,6 +77,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         displayStore.stopBrightnessPolling()
         nightShiftStore.stopPolling()
         workspaceStore.panelDidClose()
+        // 次に開いたときは、画面の一覧から始める。適用していない設定の変更があれば、
+        // 設定のまま残す（開いたときに、適用するか元に戻すかを選べるように）。
+        if !panelState.hasUnappliedChanges(settings: settings) {
+            panelState.settingsDraft = nil
+            panelState.showsSettings = false
+        }
     }
 
     @objc private func togglePopover(_ sender: Any?) {
