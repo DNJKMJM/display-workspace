@@ -9,6 +9,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let nightShiftStore: NightShiftStore
     private let workspaceStore: WorkspaceStore
     private let panelState = PanelState()
+    private let settings: AppSettings
     private var screenObserver: NSObjectProtocol?
     private var pendingReopen: Task<Void, Never>?
 
@@ -22,6 +23,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         self.displayStore = displayStore
         self.nightShiftStore = nightShiftStore
         self.workspaceStore = workspaceStore
+        self.settings = settings
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         popover = NSPopover()
         super.init()
@@ -75,8 +77,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         displayStore.stopBrightnessPolling()
         nightShiftStore.stopPolling()
         workspaceStore.panelDidClose()
-        // 次に開いたときは、画面の一覧から始める（適用していない設定の変更は捨てる）。
-        panelState.showsSettings = false
+        // 次に開いたときは、画面の一覧から始める。適用していない設定の変更があれば、
+        // 設定のまま残す（開いたときに、適用するか元に戻すかを選べるように）。
+        if !panelState.hasUnappliedChanges(settings: settings) {
+            panelState.settingsDraft = nil
+            panelState.showsSettings = false
+        }
     }
 
     @objc private func togglePopover(_ sender: Any?) {

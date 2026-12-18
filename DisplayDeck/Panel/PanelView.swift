@@ -14,7 +14,7 @@ struct PanelView: View {
         if state.showsSettings {
             SettingsView(
                 settings: settings, displayStore: store, workspaces: workspaces, shortcuts: shortcuts,
-                relaunch: relaunch, back: { state.showsSettings = false }
+                state: state, relaunch: relaunch, back: { state.showsSettings = false }
             )
         } else {
             list
@@ -62,7 +62,23 @@ struct PanelView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            footerButton("Settings…") { state.showsSettings = true }
+            Button {
+                state.showsSettings = true
+            } label: {
+                HStack {
+                    Text("Settings")
+                    Spacer()
+                    if state.hasUnappliedChanges(settings: settings) {
+                        Text("Unapplied changes")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
             Divider()
             footerButton("Quit DisplayDeck") {
                 NSApplication.shared.terminate(nil)

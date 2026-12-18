@@ -3,12 +3,14 @@ import SwiftUI
 /// 設定の画面。パネルの中に、画面の一覧と入れ替えて出す。
 ///
 /// 値を変えただけでは反映しない。「適用」で保存・反映する。適用する前に「戻る」を押した・
-/// パネルが閉じた場合は、変えた内容を捨てる（この画面が作り直されるので、何も残らない）。
+/// パネルが閉じた場合も、編集中の値は `PanelState` に残る（次に開いたときに、適用するか元に戻すかを選べる）。
 struct SettingsView: View {
     let settings: AppSettings
     let displayStore: DisplayStore
     let workspaces: WorkspaceStore
     let shortcuts: ShortcutController
+    /// 編集中の値の置き場所。
+    let state: PanelState
     /// 言語を変えたあとに、アプリを起動し直す。
     let relaunch: () -> Void
     /// 画面の一覧に戻る。
@@ -16,8 +18,6 @@ struct SettingsView: View {
 
     /// 保存してある値。
     @State private var saved: SettingsDraft
-    /// 編集している途中の値。
-    @State private var draft: SettingsDraft
     @State private var loginItemFailed = false
 
     /// 設定を出している間のパネルの幅。
@@ -25,17 +25,23 @@ struct SettingsView: View {
 
     init(
         settings: AppSettings, displayStore: DisplayStore, workspaces: WorkspaceStore,
-        shortcuts: ShortcutController, relaunch: @escaping () -> Void, back: @escaping () -> Void
+        shortcuts: ShortcutController, state: PanelState, relaunch: @escaping () -> Void, back: @escaping () -> Void
     ) {
         self.settings = settings
         self.displayStore = displayStore
         self.workspaces = workspaces
         self.shortcuts = shortcuts
+        self.state = state
         self.relaunch = relaunch
         self.back = back
-        let current = Self.snapshot(of: settings)
-        _saved = State(initialValue: current)
-        _draft = State(initialValue: current)
+        _saved = State(initialValue: Self.snapshot(of: settings))
+    }
+
+    /// 編集している途中の値。まだ何も変えていなければ、保存してある値。
+    private var draft: SettingsDraft { state.settingsDraft ?? saved }
+
+    private var draftBinding: Binding<SettingsDraft> {
+        Binding(get: { draft }, set: { state.settingsDraft = $0 })
     }
 
     private var isChanged: Bool { draft.differs(from: saved) }
@@ -69,7 +75,7 @@ struct SettingsView: View {
         HStack {
             Spacer()
             Button("Revert") {
-                draft = saved
+                state.settingsDraft = nil
             }
             .disabled(!isChanged)
             Button("Apply", action: apply)
@@ -83,7 +89,7 @@ struct SettingsView: View {
     private var form: some View {
         Form {
             Section("Workspaces") {
-                Picker("Number of workspaces", selection: $draft.workspaceCount) {
+                Picker("Number of workspaces", selection: draftBinding.workspaceCount) {
                     ForEach(Array(SettingsRules.workspaceCountRange), id: \.self) { count in
                         Text(verbatim: "\(count)").tag(count)
                     }
@@ -91,7 +97,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(
                         "Bring the app selected with ⌘Tab to the display with the pointer",
-                        isOn: $draft.movesOnCommandTab
+                        isOn: draftBinding.movesOnCommandTab
                     )
                     Text("New windows and apps selected from the Dock always appear on the display with the pointer.")
                         .font(.caption)
@@ -115,13 +121,13 @@ struct SettingsView: View {
             }
 
             Section("General") {
-                Picker("Language", selection: $draft.languageCode) {
+                Picker("Language", selection: draftBinding.languageCode) {
                     Text("System Default").tag("")
                     ForEach(SettingsRules.languages, id: \.code) { language in
                         Text(verbatim: language.name).tag(language.code)
                     }
                 }
-                Toggle("Launch at login", isOn: $draft.launchesAtLogin)
+                Toggle("Launch at login", isOn: draftBinding.launchesAtLogin)
                 if loginItemFailed {
                     Text("Couldn’t change the login setting")
                         .font(.caption)
@@ -150,7 +156,7 @@ struct SettingsView: View {
         // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-            Picker(title, selection: $draft.showShortcut) {
+            Picker(title, selection: draftBinding.showShortcut) {
                 Text("Don’t use").tag(0)
                 ForEach(ShortcutModifiers.choices, id: \.rawValue) { choice in
                     Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
@@ -170,11 +176,15 @@ struct SettingsView: View {
     private func alias(for display: DisplayInfo) -> Binding<String> {
         Binding(
             get: { draft.aliases[display.stableKey] ?? "" },
-            set: { draft.aliases[display.stableKey] = $0 }
+            set: {
+                var edited = draft
+                edited.aliases[display.stableKey] = $0
+                state.settingsDraft = edited
+            }
         )
     }
 
-    private static func snapshot(of settings: AppSettings) -> SettingsDraft {
+    static func snapshot(of settings: AppSettings) -> SettingsDraft {
         SettingsDraft(
             workspaceCount: settings.workspaceCount,
             movesOnCommandTab: settings.movesOnCommandTab,
@@ -215,9 +225,8 @@ struct SettingsView: View {
         }
 
         // 実際に保存された値（断られた項目は元のまま）を読み直す。
-        let current = Self.snapshot(of: settings)
-        saved = current
-        draft = current
+        saved = Self.snapshot(of: settings)
+        state.settingsDraft = nil
 
         if languageChanged {
             relaunch()
