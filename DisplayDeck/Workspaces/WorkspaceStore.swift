@@ -43,6 +43,15 @@ final class WorkspaceStore {
     @ObservationIgnored private var minimized: Set<WindowRef> = []
     @ObservationIgnored private var mouseMonitor: Any?
     @ObservationIgnored private var pendingRestore: Task<Void, Never>?
+    @ObservationIgnored private var keyMonitors: [Any] = []
+    @ObservationIgnored private var pendingReselect: Task<Void, Never>?
+    /// ⌘ を押したまま Tab が押された（アプリの切り替えの一覧が出ている）。
+    @ObservationIgnored private var isSwitchingApps = false
+    /// アプリが前面に来た回数（選び直しのとき、切り替えが起きたかを見分けるため）。
+    @ObservationIgnored private var activationCount = 0
+    /// アプリを選ぶ操作のあと、前面のアプリが変わらなかったと判断するまで待つ時間。
+    private static let reselectDelay: Duration = .milliseconds(250)
+    private static let tabKeyCode: UInt16 = 48
     /// アプリが前面に来てから、最小化したウィンドウを戻すかを決めるまで待つ時間
     /// （Dock のクリックなら、その間に macOS が自分で戻す）。
     private static let restoreDelay: Duration = .milliseconds(300)
@@ -74,6 +83,7 @@ final class WorkspaceStore {
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             let pid = app?.processIdentifier
             MainActor.assumeIsolated {
+                self?.activationCount += 1
                 if let pid { self?.applicationDidActivate(pid: pid) }
             }
         }
@@ -339,6 +349,12 @@ final class WorkspaceStore {
                 }
             }
         }
+        if !pendingNewWindows.isEmpty {
+            // 別の画面に見えている時間を短くするため、まずその場で移す。
+            // まだ動かせなかったときのために、下で少し待ってからもう一度確かめる。
+            sync()
+            placeNewWindows(keepsPending: true)
+        }
         pendingWindowSync?.cancel()
         pendingWindowSync = Task { [weak self] in
             try? await Task.sleep(for: Self.windowSyncDelay)
@@ -349,9 +365,9 @@ final class WorkspaceStore {
     }
 
     /// 開いたばかりのウィンドウが、そのときマウスがあった画面と違う画面に出ていたら、その画面へ移す。
-    private func placeNewWindows() {
+    private func placeNewWindows(keepsPending: Bool = false) {
         let pending = pendingNewWindows
-        pendingNewWindows = [:]
+        if !keepsPending { pendingNewWindows = [:] }
         guard isTrusted, !pending.isEmpty else { return }
         let all = screens()
         let bounds = all.map(\.bounds)
@@ -369,14 +385,60 @@ final class WorkspaceStore {
         }
     }
 
-    /// マウスのボタンが押されたら、最小化されているウィンドウの戻り先を先に移す。
-    /// 見るのはボタンが押されたことだけで、キー入力は見ない（追加の許可は要らない）。
+    /// マウスのボタンと、アプリの切り替え（⌘Tab）を見はじめる。追加の許可は要らない。
+    ///
+    /// - マウスのボタンが押されたら、最小化されているウィンドウの戻り先を先に移す。
+    ///   押されたのが Dock の「いま前面にあるアプリ」のアイコンなら、選び直しとして扱う。
+    /// - キーは「⌘ を押したまま Tab が押された」ことと「⌘ が離された」ことだけを見る。
+    ///   ほかのキーは読まず、何も記録しない。
     private func startMouseMonitor() {
         guard mouseMonitor == nil else { return }
         mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.moveMinimizedWindowsUnderMouse()
+                self?.dockWasClicked()
             }
+        }
+        let keyDown = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == Self.tabKeyCode, event.modifierFlags.contains(.command) else { return }
+            MainActor.assumeIsolated {
+                self?.isSwitchingApps = true
+            }
+        }
+        let flags = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            guard !event.modifierFlags.contains(.command) else { return }
+            MainActor.assumeIsolated {
+                guard let self, self.isSwitchingApps else { return }
+                self.isSwitchingApps = false
+                self.reselectFrontmostApplicationIfUnchanged()
+            }
+        }
+        keyMonitors = [keyDown, flags].compactMap { $0 }
+    }
+
+    /// Dock の、いま前面にあるアプリのアイコンが押されたら、選び直しとして扱う。
+    private func dockWasClicked() {
+        guard isTrusted, settings.opensOnMouseDisplay,
+              let point = WindowProvider.mouseLocation(),
+              let clicked = WindowProvider.dockApplicationURL(at: point),
+              let front = NSWorkspace.shared.frontmostApplication?.bundleURL,
+              clicked.standardizedFileURL == front.standardizedFileURL
+        else { return }
+        reselectFrontmostApplicationIfUnchanged()
+    }
+
+    /// すでに前面にあるアプリが選び直されたとき（macOS からは切り替えの知らせが来ない）、
+    /// 切り替えたときと同じように、そのアプリのウィンドウをマウスがある画面へ持ってくる。
+    private func reselectFrontmostApplicationIfUnchanged() {
+        pendingReselect?.cancel()
+        guard isTrusted, settings.opensOnMouseDisplay else { return }
+        let count = activationCount
+        pendingReselect = Task { [weak self] in
+            try? await Task.sleep(for: Self.reselectDelay)
+            guard !Task.isCancelled, let self, self.activationCount == count,
+                  let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
+            else { return }
+            self.applicationDidActivate(pid: pid)
         }
     }
 

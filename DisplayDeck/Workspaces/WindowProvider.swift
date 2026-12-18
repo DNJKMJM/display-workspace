@@ -125,6 +125,18 @@ enum WindowProvider {
         CGEvent(source: nil)?.location
     }
 
+    /// その位置にあるのが Dock のアプリのアイコンなら、そのアプリの場所（`.app` の URL）。
+    static func dockApplicationURL(at point: CGPoint) -> URL? {
+        var element: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(
+            AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &element
+        ) == .success, let element,
+            let subrole: String = value(of: element, kAXSubroleAttribute), subrole == "AXApplicationDockItem"
+        else { return nil }
+        let url: URL? = value(of: element, kAXURLAttribute)
+        return url
+    }
+
     // MARK: - 動かす
 
     /// ウィンドウを動かす（大きさは変えない）。

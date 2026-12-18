@@ -22,6 +22,13 @@ A menu bar app for macOS that lets you control what each connected display shows
 
 DisplayDeck does not tile your windows, does not require disabling SIP, and does not depend on other tools.
 
+### What input DisplayDeck watches
+
+To open windows on the display with the pointer, DisplayDeck watches only the two things below. Nothing is recorded, stored, or sent (DisplayDeck never connects to the network).
+
+- Mouse button presses (to decide where a window restored from the Dock appears)
+- The ⌘ and Tab keys (to know that an app was chosen with ⌘Tab). No other key is read
+
 ### Languages
 
 English, 日本語, 한국어, 简体中文, 繁體中文, Español, Français, Deutsch, Português (Brasil). Everything except English and Japanese was machine-translated and has not been reviewed by a native speaker. Corrections are welcome.
@@ -95,6 +102,13 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - プリセット
 
 ウィンドウを自動で並べる機能（タイル表示）はありません。SIP をオフにする必要はなく、ほかのツールにも依存しません。
+
+### DisplayDeck が見ている入力
+
+「開くウィンドウを、マウスがある画面に出す」のために、次の 2 つだけを見ています。どちらも記録・保存・送信はしません（DisplayDeck はネットワークに接続しません）。
+
+- マウスのボタンが押されたこと（Dock から戻すウィンドウの出る先を決めるため）
+- ⌘ キーと Tab キー（⌘Tab でアプリを選んだことを知るため）。ほかのキーは読みません
 
 ### 対応言語
 
