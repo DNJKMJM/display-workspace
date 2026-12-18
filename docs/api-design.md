@@ -22,11 +22,16 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `NightShiftStore` | `Displays/` | Night Shift の状態を保持して SwiftUI に見せる。パネルを開いている間の読み直し |
 | `DisplayPower` | `Displays/` | 画面のオン/オフの判定（最後の 1 台はオフにできない・暗くする手段の選び方・ミラーの相手の選び方・ほかで組まれたミラーの見分け・戻すときの明るさ）。macOS に触らない計算 |
 | `Brightness` | `Displays/` | 明るさの値（0〜1）を範囲に収める・「75%」の形にする計算 |
-| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`PowerButton` がオン/オフのボタン、`BrightnessControl` が明るさのスライダー、`NightShiftSection` が Night Shift の区画、`WorkspaceSwitcher` がワークスペースのボタン、`WorkspacePermissionSection` が許可の案内 |
+| `PanelView` / `DisplayRow` / `ResolutionControl` | `Panel/` | パネルの中身。`ResolutionControl` が倍率の選択欄、`PowerButton` がオン/オフのボタン、`BrightnessControl` が明るさのスライダー、`NightShiftSection` が Night Shift の区画、`WorkspaceSwitcher` がワークスペースのボタン、`WorkspacePermissionSection` が許可の案内、`MoveWindowSection` がウィンドウを移す行 |
 | `WorkspaceLayout` | `Workspaces/` | どの画面にどのワークスペースを出しているか（出す・入れ替える・画面の増減に合わせる・名前）。macOS に触らない計算 |
 | `WindowPlacement` | `Workspaces/` | ウィンドウの置き場所の計算（しまう位置・画面に収める・どの画面の上にあるか）。macOS に触らない計算 |
 | `WindowProvider` / `WindowRef` | `Workspaces/` | アクセシビリティ API で、ほかのアプリのウィンドウを調べて動かす。許可の確認と、システム設定を開く処理もここ。アクセシビリティ API に触るのはここだけ |
 | `WorkspaceStore` | `Workspaces/` | ワークスペースの状態（許可・割り当て・ウィンドウの記録）を保持し、出す・しまう・調べ直す。画面の構成変更とアプリの前面切り替えを受ける |
+| `SettingsRules` | `Settings/` | 設定の値の決まり（ワークスペースの数の範囲・別名の整え方・選べる言語）。保存や macOS に触らない計算 |
+| `AppSettings` | `Settings/` | 設定を保持して保存する（`UserDefaults`） |
+| `LoginItem` | `Settings/` | ログイン時に起動の設定（`SMAppService`） |
+| `SettingsView` | `Settings/` | 設定のウィンドウの中身 |
+| `SettingsWindowController` | `App/` | 設定のウィンドウを開く |
 | `PrivateAPI.DisplayServicesBrightness` | `PrivateAPI/` | 内蔵ディスプレイの明るさ。外には `canChange` / `brightness(of:)` / `setBrightness(_:of:)` の 3 つだけを見せる |
 
 ### 使っている macOS の API（公開）
@@ -49,6 +54,10 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `AXUIElementSetMessagingTimeout` | 応答しないアプリを待つ時間を 0.5 秒に抑える |
 | `NSWorkspace.didActivateApplicationNotification` | アプリが前面に来たことを知る（しまってあるウィンドウを出すため） |
 | `CGEvent(source:).location` | マウスがある画面を知る |
+| `CGDisplayVendorNumber` / `CGDisplayModelNumber` / `CGDisplaySerialNumber` | 画面を見分ける値を作る |
+| `SMAppService.mainApp` | ログイン時に起動の登録・解除 |
+| `UserDefaults`（`AppleLanguages`） | アプリの表示言語を変える（起動し直しで反映） |
+| `DistributedNotificationCenter`（`com.apple.accessibility.api`） | システム設定でアクセシビリティの許可が切り替わったことを知る。公開の API だが、通知の名前は公式の説明に載っていない。届かなくても、パネルを開いている間の読み直しと「起動し直す」ボタンで補う |
 | `NSScreen.localizedName` | モニター名 |
 | `NSApplication.didChangeScreenParametersNotification` | 抜き差し・解像度変更の検知 |
 

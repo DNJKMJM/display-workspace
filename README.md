@@ -15,10 +15,16 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Night Shift: on/off and color temperature
 - [x] Turn each display off and on again. An off display is mirrored onto a lit one, so its windows and the pointer move to the display that stays on, and then darkened (brightness to zero, DDC/CI standby, or a black image for monitors that support neither)
 - [x] Workspaces (basic): pick which workspace each display shows, and swap two displays. Needs the Accessibility permission
-- [ ] Workspaces: keyboard shortcuts, moving a window to another workspace, settings — planned
+- [x] Move a window to another workspace from the panel
+- [x] Settings: number of workspaces (up to 7), display names, language, launch at login
+- [ ] Keyboard shortcuts for workspaces — planned
 - [ ] Presets — planned
 
 DisplayDeck does not tile your windows, does not require disabling SIP, and does not depend on other tools.
+
+### Languages
+
+English, 日本語, 한국어, 简体中文, 繁體中文, Español, Français, Deutsch, Português (Brasil). Everything except English and Japanese was machine-translated and has not been reviewed by a native speaker. Corrections are welcome.
 
 ### Known limitations
 
@@ -79,13 +85,19 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - Night Shift のオン/オフと強さ
 - 画面ごとのオン・オフ（オフにした画面のウィンドウとマウスは、点いている画面に集まります。暗くする方法は、明るさ 0・DDC/CI のスタンバイ・どちらも使えないモニターでは黒い映像）
 - ワークスペース（基本）: 画面ごとに出すワークスペースを選ぶ・画面同士の中身を入れ替える。アクセシビリティの許可が必要です
+- ウィンドウを別のワークスペースへ移す（パネルから）
+- 設定: ワークスペースの数（7 つまで）・ディスプレイの別名・言語・ログイン時に起動
 
 ### これから作るもの
 
-- ワークスペースの残り（キーボードショートカット・ウィンドウを別のワークスペースへ移す・設定）
+- ワークスペースのキーボードショートカット
 - プリセット
 
 ウィンドウを自動で並べる機能（タイル表示）はありません。SIP をオフにする必要はなく、ほかのツールにも依存しません。
+
+### 対応言語
+
+English・日本語・한국어・简体中文・繁體中文・Español・Français・Deutsch・Português (Brasil)。英語と日本語以外は機械的に訳したもので、その言語を母語とする人の確認は入っていません。直しの提案を歓迎します。
 
 ### 分かっている制限
 
