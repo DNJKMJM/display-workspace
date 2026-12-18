@@ -52,6 +52,10 @@ final class WorkspaceStore {
     /// アプリを選ぶ操作のあと、前面のアプリが変わらなかったと判断するまで待つ時間。
     private static let reselectDelay: Duration = .milliseconds(250)
     private static let tabKeyCode: UInt16 = 48
+    /// Dock のアプリのアイコン・ゴミ箱が最後に押された時刻（前面に来たきっかけが Dock かを見分けるため）。
+    @ObservationIgnored private var lastDockClick: Date?
+    /// Dock を押してからこの時間のうちにアプリが前面に来たら、Dock で選んだとみなす。
+    private static let dockClickWindow: TimeInterval = 1.5
     /// アプリが前面に来てから、最小化したウィンドウを戻すかを決めるまで待つ時間
     /// （Dock のクリックなら、その間に macOS が自分で戻す）。
     private static let restoreDelay: Duration = .milliseconds(300)
@@ -83,8 +87,9 @@ final class WorkspaceStore {
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             let pid = app?.processIdentifier
             MainActor.assumeIsolated {
-                self?.activationCount += 1
-                if let pid { self?.applicationDidActivate(pid: pid) }
+                guard let self else { return }
+                self.activationCount += 1
+                if let pid { self.applicationDidActivate(pid: pid, fromDock: self.wasDockJustClicked) }
             }
         }
         watcher.onChange = { [weak self] created in
@@ -338,7 +343,7 @@ final class WorkspaceStore {
     /// - Parameter created: 新しく開いたウィンドウ。最小化から戻ったものは入らない（Dock から出てくる
     ///   動きは最小化の前の場所へ向かうので、別の画面へ移すと、出てから飛んで見える。元の画面に戻す）。
     private func windowsDidChange(created: [WindowRef]) {
-        if settings.opensOnMouseDisplay, !created.isEmpty {
+        if !created.isEmpty {
             let all = screens()
             let underMouse = WindowProvider.mouseLocation()
                 .flatMap { WindowPlacement.index(containing: $0, in: all.map(\.bounds)) }
@@ -410,7 +415,7 @@ final class WorkspaceStore {
             MainActor.assumeIsolated {
                 guard let self, self.isSwitchingApps else { return }
                 self.isSwitchingApps = false
-                self.reselectFrontmostApplicationIfUnchanged()
+                self.reselectFrontmostApplicationIfUnchanged(fromDock: false)
             }
         }
         keyMonitors = [keyDown, flags].compactMap { $0 }
@@ -419,32 +424,38 @@ final class WorkspaceStore {
     /// Dock の、いま前面にあるアプリのアイコンが押されたら、選び直しとして扱う。
     /// Finder が前面にあるときのゴミ箱も同じ（ゴミ箱のウィンドウは Finder のもの）。
     private func dockWasClicked() {
-        guard isTrusted, settings.opensOnMouseDisplay,
+        guard isTrusted,
               let point = WindowProvider.mouseLocation(),
-              let item = WindowProvider.dockItem(at: point),
-              let front = NSWorkspace.shared.frontmostApplication
+              let item = WindowProvider.dockItem(at: point)
         else { return }
+        lastDockClick = Date()
+        guard let front = NSWorkspace.shared.frontmostApplication else { return }
         switch item {
         case .application(let url):
             guard url.standardizedFileURL == front.bundleURL?.standardizedFileURL else { return }
         case .trash:
             guard front.bundleIdentifier == "com.apple.finder" else { return }
         }
-        reselectFrontmostApplicationIfUnchanged()
+        reselectFrontmostApplicationIfUnchanged(fromDock: true)
+    }
+
+    /// Dock のアイコンが押された直後か。
+    private var wasDockJustClicked: Bool {
+        lastDockClick.map { Date().timeIntervalSince($0) < Self.dockClickWindow } ?? false
     }
 
     /// すでに前面にあるアプリが選び直されたとき（macOS からは切り替えの知らせが来ない）、
     /// 切り替えたときと同じように、そのアプリのウィンドウをマウスがある画面へ持ってくる。
-    private func reselectFrontmostApplicationIfUnchanged() {
+    private func reselectFrontmostApplicationIfUnchanged(fromDock: Bool) {
         pendingReselect?.cancel()
-        guard isTrusted, settings.opensOnMouseDisplay else { return }
+        guard isTrusted, fromDock || settings.movesOnCommandTab else { return }
         let count = activationCount
         pendingReselect = Task { [weak self] in
             try? await Task.sleep(for: Self.reselectDelay)
             guard !Task.isCancelled, let self, self.activationCount == count,
                   let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
             else { return }
-            self.applicationDidActivate(pid: pid)
+            self.applicationDidActivate(pid: pid, fromDock: fromDock)
         }
     }
 
@@ -453,7 +464,7 @@ final class WorkspaceStore {
     /// Dock から出てくる動きは、ウィンドウの戻り先へ向かう。出てきてから別の画面へ動かすと飛んで見える
     /// ので、Dock をクリックするためにボタンが押された時点で、Dock に入っているうちに移しておく。
     private func moveMinimizedWindowsUnderMouse() {
-        guard isTrusted, settings.opensOnMouseDisplay, !minimized.isEmpty else { return }
+        guard isTrusted, !minimized.isEmpty else { return }
         let all = screens()
         let bounds = all.map(\.bounds)
         guard let index = WindowProvider.mouseLocation()
@@ -477,7 +488,6 @@ final class WorkspaceStore {
     /// その 1 枚をマウスがある画面に戻す（⌘Tab で選んだときのため。macOS は ⌘Tab では戻さない）。
     private func restoreMinimizedWindowIfNeeded(pid: pid_t) {
         pendingRestore?.cancel()
-        guard settings.opensOnMouseDisplay else { return }
         pendingRestore = Task { [weak self] in
             try? await Task.sleep(for: Self.restoreDelay)
             guard !Task.isCancelled, let self, self.isTrusted,
@@ -493,10 +503,18 @@ final class WorkspaceStore {
 
     /// アプリが前面に来た（⌘Tab・Dock のクリックなど）。
     /// 設定がオンなら、使っているウィンドウをマウスがある画面へ持ってくる（しまわれていたら出す）。
-    private func applicationDidActivate(pid: pid_t) {
+    ///
+    /// Dock で選んだときは常に持ってくる。それ以外（⌘Tab など）は、設定がオンのときだけ。
+    private func applicationDidActivate(pid: pid_t, fromDock: Bool) {
         guard pid != ProcessInfo.processInfo.processIdentifier else { return }
         guard isTrusted else { return }
-        restoreMinimizedWindowIfNeeded(pid: pid)
+        // オフなら、選んだだけではウィンドウを動かさない（しまってあるものも、そのワークスペースに残す）。
+        guard fromDock || settings.movesOnCommandTab else {
+            sync()
+            return
+        }
+        // Dock で選んだときは、最小化したウィンドウを macOS が自分で戻す。
+        if !fromDock { restoreMinimizedWindowIfNeeded(pid: pid) }
         sync()
         guard let window = WindowProvider.focusedWindow(pid: pid), let tracked = windows[window] else { return }
 
@@ -506,9 +524,6 @@ final class WorkspaceStore {
             .flatMap { WindowPlacement.index(containing: $0, in: bounds) }
             .map { all[$0] }
         guard let target = underMouse ?? all.first, let visible = layout.visible[target.id] else { return }
-
-        // 設定がオフなら、選んだだけではウィンドウを動かさない（しまってあるものも、そのワークスペースに残す）。
-        guard settings.opensOnMouseDisplay else { return }
 
         if let parked = tracked.parked, layout.display(showing: tracked.workspace) == nil {
             // しまってあるウィンドウ: マウスがある画面に出す。

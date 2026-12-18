@@ -15,7 +15,7 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Night Shift: on/off and color temperature
 - [x] Turn each display off and on again. An off display is mirrored onto a lit one, so its windows and the pointer move to the display that stays on, and then darkened (brightness to zero, DDC/CI standby, or a black image for monitors that support neither)
 - [x] Workspaces (basic): pick which workspace each display shows, and swap two displays. Needs the Accessibility permission
-- [x] Windows open on the display where the pointer is: new windows and apps selected with ⌘Tab or the Dock (can be turned off in Settings)
+- [x] Windows appear on the display where the pointer is: new windows and apps selected from the Dock (always), and apps selected with ⌘Tab (can be turned off in Settings)
 - [x] Settings: number of workspaces (up to 7), display names, language, launch at login
 - [x] Keyboard shortcuts: Control + Option + 1–7 shows a workspace on the display under the pointer (the modifier keys can be changed in Settings)
 - [ ] Presets — planned
@@ -93,7 +93,7 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 - Night Shift のオン/オフと強さ
 - 画面ごとのオン・オフ（オフにした画面のウィンドウとマウスは、点いている画面に集まります。暗くする方法は、明るさ 0・DDC/CI のスタンバイ・どちらも使えないモニターでは黒い映像）
 - ワークスペース（基本）: 画面ごとに出すワークスペースを選ぶ・画面同士の中身を入れ替える。アクセシビリティの許可が必要です
-- 開くウィンドウを、マウスがある画面に出す: 新しいウィンドウ・⌘Tab や Dock で選んだアプリのウィンドウ（設定でオフにできます）
+- 開く・選ぶウィンドウを、マウスがある画面に出す: 新しいウィンドウ・Dock で選んだアプリのウィンドウ（常に）と、⌘Tab で選んだアプリのウィンドウ（設定でオフにできます）
 - 設定: ワークスペースの数（7 つまで）・ディスプレイの別名・言語・ログイン時に起動
 - キーボードショートカット: Control + Option + 1〜7 で、マウスがある画面にワークスペースを出す（一緒に押すキーは設定で変えられる）
 
@@ -105,7 +105,7 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 
 ### DisplayDeck が見ている入力
 
-「開くウィンドウを、マウスがある画面に出す」のために、次の 2 つだけを見ています。どちらも記録・保存・送信はしません（DisplayDeck はネットワークに接続しません）。
+開く・選ぶウィンドウをマウスがある画面に出すために、次の 2 つだけを見ています。どちらも記録・保存・送信はしません（DisplayDeck はネットワークに接続しません）。
 
 - マウスのボタンが押されたこと（Dock から戻すウィンドウの出る先を決めるため）
 - ⌘ キーと Tab キー（⌘Tab でアプリを選んだことを知るため）。ほかのキーは読みません
