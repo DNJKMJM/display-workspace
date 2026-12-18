@@ -48,14 +48,16 @@ enum WindowProvider {
         var result: [WindowRef] = []
         for app in NSWorkspace.shared.runningApplications
         where app.activationPolicy == .regular && app.processIdentifier != ownPID && !app.isTerminated {
-            let pid = app.processIdentifier
-            let appElement = applicationElement(pid: pid)
-            guard let elements: [AXUIElement] = value(of: appElement, kAXWindowsAttribute) else { continue }
-            for element in elements where isManageable(element) {
-                result.append(WindowRef(element: element, pid: pid))
-            }
+            result += windows(pid: app.processIdentifier)
         }
         return result
+    }
+
+    /// そのアプリの、扱えるウィンドウすべて。
+    static func windows(pid: pid_t) -> [WindowRef] {
+        let appElement = applicationElement(pid: pid)
+        guard let elements: [AXUIElement] = value(of: appElement, kAXWindowsAttribute) else { return [] }
+        return elements.filter(isManageable).map { WindowRef(element: $0, pid: pid) }
     }
 
     /// そのアプリで今使っているウィンドウ。扱えないウィンドウなら nil。
@@ -139,7 +141,9 @@ extension WindowProvider {
     /// アプリごとに、アクセシビリティの通知（`AXObserver`）を受ける。アクセシビリティの許可が要る。
     final class Watcher {
         /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
-        var onChange: (() -> Void)?
+        /// 引数は新しく開いたウィンドウ（起動したばかりのアプリなら、そのアプリのウィンドウすべて）。
+        /// 最小化から戻っただけなら空。
+        var onChange: (([WindowRef]) -> Void)?
 
         private var observers: [pid_t: AXObserver] = [:]
         private var tokens: [NSObjectProtocol] = []
@@ -181,20 +185,26 @@ extension WindowProvider {
                       NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
                 else { return }
                 self.watch(pid: pid)
-                self.onChange?()
+                self.onChange?(WindowProvider.windows(pid: pid))
             }
         }
 
         private func watch(pid: pid_t) {
             guard observers[pid] == nil, pid != ProcessInfo.processInfo.processIdentifier else { return }
             var created: AXObserver?
-            let callback: AXObserverCallback = { _, _, _, refcon in
+            let callback: AXObserverCallback = { _, element, notification, refcon in
                 guard let refcon else { return }
                 let address = Int(bitPattern: refcon)
+                var created: [WindowRef] = []
+                var pid: pid_t = 0
+                if notification as String == kAXWindowCreatedNotification,
+                   AXUIElementGetPid(element, &pid) == .success {
+                    created = [WindowRef(element: element, pid: pid)]
+                }
                 // 通知は、メインスレッドの実行ループに載せているので、メインスレッドで届く。
                 MainActor.assumeIsolated {
                     guard let pointer = UnsafeRawPointer(bitPattern: address) else { return }
-                    Unmanaged<Watcher>.fromOpaque(pointer).takeUnretainedValue().onChange?()
+                    Unmanaged<Watcher>.fromOpaque(pointer).takeUnretainedValue().onChange?(created)
                 }
             }
             guard AXObserverCreate(pid, callback, &created) == .success, let observer = created else { return }

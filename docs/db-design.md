@@ -16,7 +16,7 @@ DisplayDeck はデータベースを持たない。このファイルには、�
 | `lastWorkspaces` | [String: Int] | 画面ごとの、最後に出していたワークスペース（0 始まりの番号）。キーは画面を見分ける値 | 空 |
 | `languageCode` | String | 選んだ表示言語（`ja`・`zh-Hans` など）。無ければシステムに合わせる | なし |
 | `showShortcutModifiers` | Int | 「ワークスペースを出す」で数字キーと一緒に押すキー（Control = 1・Option = 2・Shift = 4・Command = 8 の和）。0 は使わない。選べない値は読むときに初期値へ直す | 3（Control + Option） |
-| `moveShortcutModifiers` | Int | 「ウィンドウを移す」で数字キーと一緒に押すキー。形は同じ。「出す」と同じ値なら、読むときに使わないにする | 7（Control + Option + Shift） |
+| `opensOnMouseDisplay` | Bool | 新しく開いたウィンドウが別の画面に出たとき、マウスがある画面へ移す | true |
 | `AppleLanguages` | [String] | macOS がアプリの表示言語を決めるのに読むキー。`languageCode` と一緒に書く・消す | なし |
 
 - 画面を見分ける値は「メーカー番号-機種番号-製造番号」（例: `7789-30660-0`）。接続のたびに変わる ID は使わない

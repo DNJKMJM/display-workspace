@@ -8,20 +8,6 @@ final class WorkspaceStore {
     private(set) var isTrusted = false
     private(set) var layout: WorkspaceLayout
 
-    /// パネルの「このウィンドウを移す」の対象。
-    struct MoveTarget: Equatable {
-        /// ウィンドウのアプリの名前。
-        let appName: String
-        /// 今入っているワークスペース。
-        let workspace: Int
-    }
-
-    /// パネルを開く直前に使っていたウィンドウ。無ければ nil。
-    private(set) var moveTarget: MoveTarget?
-    @ObservationIgnored private var moveTargetWindow: WindowRef?
-    /// 最後に前面に来た、ほかのアプリ。
-    @ObservationIgnored private var lastActivePID: pid_t?
-
     /// アプリを起動し直す（`AppDelegate` が入れる）。
     @ObservationIgnored var relaunch: (() -> Void)?
     /// この起動の中で、許可の画面を開いた。
@@ -53,6 +39,8 @@ final class WorkspaceStore {
     @ObservationIgnored private var activationObserver: NSObjectProtocol?
     @ObservationIgnored private let watcher = WindowProvider.Watcher()
     @ObservationIgnored private var pendingWindowSync: Task<Void, Never>?
+    /// 開いたばかりのウィンドウと、開いたときにマウスがあった画面。調べ直したあとに、その画面へ移す。
+    @ObservationIgnored private var pendingNewWindows: [WindowRef: CGDirectDisplayID] = [:]
     /// ウィンドウが開いた知らせから、調べ直すまで待つ時間（開いた直後は、位置がまだ決まっていない）。
     private static let windowSyncDelay: Duration = .milliseconds(300)
     /// パネルを開いている間、許可が出たかを見に行く間隔。
@@ -82,8 +70,8 @@ final class WorkspaceStore {
                 if let pid { self?.applicationDidActivate(pid: pid) }
             }
         }
-        watcher.onChange = { [weak self] in
-            self?.windowsDidChange()
+        watcher.onChange = { [weak self] created in
+            self?.windowsDidChange(created: created)
         }
         refreshTrust()
     }
@@ -122,29 +110,13 @@ final class WorkspaceStore {
             reconcileLayout()
             sync()
             watcher.start()
-        } else {
-            moveTarget = nil
-            moveTargetWindow = nil
         }
     }
 
-    /// パネルを開く直前に呼ぶ。そのとき使っていたウィンドウを「移す」の対象として覚える。
+    /// パネルを開く直前に呼ぶ。
     func panelWillOpen() {
         refreshTrust()
         sync()
-        let ownPID = ProcessInfo.processInfo.processIdentifier
-        let front = NSWorkspace.shared.frontmostApplication
-        let pid = front.flatMap { $0.processIdentifier == ownPID ? nil : $0.processIdentifier } ?? lastActivePID
-        guard isTrusted, let pid,
-              let window = WindowProvider.focusedWindow(pid: pid), let tracked = windows[window],
-              let name = NSRunningApplication(processIdentifier: pid)?.localizedName
-        else {
-            moveTarget = nil
-            moveTargetWindow = nil
-            return
-        }
-        moveTargetWindow = window
-        moveTarget = MoveTarget(appName: name, workspace: tracked.workspace)
     }
 
     /// パネルを開いたときに呼ぶ。
@@ -213,56 +185,6 @@ final class WorkspaceStore {
         show(workspace, on: display)
     }
 
-    /// 今使っているウィンドウを、別のワークスペースへ移す（ショートカット用）。
-    func moveFocusedWindow(to workspace: Int) {
-        refreshTrust()
-        guard isTrusted else { return }
-        sync()
-        guard let app = NSWorkspace.shared.frontmostApplication,
-              app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
-              let window = WindowProvider.focusedWindow(pid: app.processIdentifier)
-        else { return }
-        move(window, to: workspace)
-    }
-
-    /// 「移す」の対象のウィンドウを、別のワークスペースへ移す。
-    func moveTargetWindow(to workspace: Int) {
-        guard let window = moveTargetWindow, move(window, to: workspace) else { return }
-        moveTarget = moveTarget.map { MoveTarget(appName: $0.appName, workspace: workspace) }
-    }
-
-    /// ウィンドウ 1 枚を、別のワークスペースへ移す。
-    /// - Returns: 移したら true。
-    @discardableResult
-    private func move(_ window: WindowRef, to workspace: Int) -> Bool {
-        guard isTrusted, (0..<layout.count).contains(workspace), let tracked = windows[window],
-              tracked.workspace != workspace, let frame = WindowProvider.frame(of: window)
-        else { return false }
-        let all = screens()
-        let bounds = all.map(\.bounds)
-        let current = WindowPlacement.index(ofDisplayContaining: frame, in: bounds).map { all[$0] }
-
-        if let id = layout.display(showing: workspace), let target = all.first(where: { $0.id == id }) {
-            // 移す先が別の画面に出ている: その画面へ動かす。
-            let source = tracked.parked?.source ?? current?.bounds
-            let original = tracked.parked?.frame ?? frame
-            WindowProvider.setFrame(WindowPlacement.place(original, from: source, into: target.bounds), of: window)
-            windows[window] = Tracked(workspace: workspace)
-        } else {
-            // 移す先がしまわれている: このウィンドウもしまう。
-            let home = current ?? all.first
-            guard let home else { return false }
-            let others = bounds.filter { $0 != home.bounds }
-            windows[window] = Tracked(
-                workspace: workspace, parked: tracked.parked ?? (frame, home.bounds)
-            )
-            WindowProvider.setOrigin(
-                WindowPlacement.parkedOrigin(size: frame.size, on: home.bounds, others: others), of: window
-            )
-        }
-        return true
-    }
-
     /// ワークスペースの数を変える。無くなるワークスペースのウィンドウは、最後のワークスペースへ移す。
     func setCount(_ count: Int) {
         settings.setWorkspaceCount(count)
@@ -275,9 +197,6 @@ final class WorkspaceStore {
             }
         }
         layout.setCount(count)
-        if let target = moveTarget, target.workspace >= count {
-            moveTarget = MoveTarget(appName: target.appName, workspace: count - 1)
-        }
         guard isTrusted else { return }
         reconcileLayout()
         applyLayout()
@@ -390,12 +309,46 @@ final class WorkspaceStore {
 
     /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
     /// 少し待ってから調べ直し、そのウィンドウを登録する（画面の外に開いていたら、画面内へ戻す）。
-    private func windowsDidChange() {
+    /// - Parameter created: 新しく開いたウィンドウ（最小化から戻ったものは入らない）。
+    private func windowsDidChange(created: [WindowRef]) {
+        if settings.opensOnMouseDisplay, !created.isEmpty {
+            let all = screens()
+            let underMouse = WindowProvider.mouseLocation()
+                .flatMap { WindowPlacement.index(containing: $0, in: all.map(\.bounds)) }
+                .map { all[$0].id }
+            if let underMouse {
+                for window in created {
+                    pendingNewWindows[window] = underMouse
+                }
+            }
+        }
         pendingWindowSync?.cancel()
         pendingWindowSync = Task { [weak self] in
             try? await Task.sleep(for: Self.windowSyncDelay)
             guard !Task.isCancelled else { return }
             self?.sync()
+            self?.placeNewWindows()
+        }
+    }
+
+    /// 開いたばかりのウィンドウが、開いたときにマウスがあった画面と違う画面に出ていたら、その画面へ移す。
+    private func placeNewWindows() {
+        let pending = pendingNewWindows
+        pendingNewWindows = [:]
+        guard isTrusted, !pending.isEmpty else { return }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        for (window, id) in pending {
+            guard let tracked = windows[window], tracked.parked == nil,
+                  let target = all.first(where: { $0.id == id }), let visible = layout.visible[id],
+                  let frame = WindowProvider.frame(of: window),
+                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
+                  all[index].id != id
+            else { continue }
+            WindowProvider.setFrame(
+                WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
+            )
+            windows[window] = Tracked(workspace: visible)
         }
     }
 
@@ -403,7 +356,6 @@ final class WorkspaceStore {
     /// 使っているウィンドウがしまわれていたら、マウスがある画面に出ているワークスペースへ移して出す。
     private func applicationDidActivate(pid: pid_t) {
         guard pid != ProcessInfo.processInfo.processIdentifier else { return }
-        lastActivePID = pid
         guard isTrusted else { return }
         sync()
         guard let window = WindowProvider.focusedWindow(pid: pid), let tracked = windows[window] else { return }

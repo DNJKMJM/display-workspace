@@ -20,18 +20,14 @@ struct SettingsView: View {
                         Text(verbatim: "\(count)").tag(count)
                     }
                 }
+                Toggle("Open new windows on the display with the pointer", isOn: opensOnMouseDisplay)
                 Toggle("Bring the selected app’s window to the current display", isOn: bringsActivatedWindow)
             }
 
             Section {
                 shortcutPicker(
-                    "Show a workspace", selected: settings.showShortcut, other: settings.moveShortcut,
-                    failed: shortcuts.showFailed
+                    "Show a workspace", selected: settings.showShortcut, failed: shortcuts.showFailed
                 ) { shortcuts.setShow($0) }
-                shortcutPicker(
-                    "Move the window to a workspace", selected: settings.moveShortcut,
-                    other: settings.showShortcut, failed: shortcuts.moveFailed
-                ) { shortcuts.setMove($0) }
             } header: {
                 Text("Keyboard Shortcuts")
             } footer: {
@@ -86,11 +82,11 @@ struct SettingsView: View {
         )
     }
 
-    /// 数字キーと一緒に押すキーの選択欄。もう片方のショートカットが使っている組み合わせは出さない。
+    /// 数字キーと一緒に押すキーの選択欄。
     @ViewBuilder
     private func shortcutPicker(
-        _ title: LocalizedStringKey, selected: ShortcutModifiers?, other: ShortcutModifiers?,
-        failed: Bool, set: @escaping (ShortcutModifiers?) -> Void
+        _ title: LocalizedStringKey, selected: ShortcutModifiers?, failed: Bool,
+        set: @escaping (ShortcutModifiers?) -> Void
     ) -> some View {
         let digits = settings.workspaceCount > 1 ? "1–\(settings.workspaceCount)" : "1"
         // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
@@ -101,7 +97,7 @@ struct SettingsView: View {
                 set: { set($0 == 0 ? nil : ShortcutModifiers(rawValue: $0)) }
             )) {
                 Text("Don’t use").tag(0)
-                ForEach(ShortcutModifiers.choices.filter { $0 != other }, id: \.rawValue) { choice in
+                ForEach(ShortcutModifiers.choices, id: \.rawValue) { choice in
                     Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
                 }
             }
@@ -114,6 +110,10 @@ struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.red)
         }
+    }
+
+    private var opensOnMouseDisplay: Binding<Bool> {
+        Binding(get: { settings.opensOnMouseDisplay }, set: { settings.setOpensOnMouseDisplay($0) })
     }
 
     private var bringsActivatedWindow: Binding<Bool> {

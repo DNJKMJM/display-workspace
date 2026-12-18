@@ -15,21 +15,19 @@ struct ShortcutModifiersTests {
         #expect(!choices.contains([.option, .shift]))
     }
 
-    @Test func defaultsAreSelectableAndDifferent() {
+    @Test func defaultIsSelectable() {
         #expect(ShortcutModifiers.choices.contains(.defaultShow))
-        #expect(ShortcutModifiers.choices.contains(.defaultMove))
-        #expect(ShortcutModifiers.defaultShow != ShortcutModifiers.defaultMove)
     }
 
     @Test func symbolsFollowTheMenuOrder() {
         #expect(ShortcutModifiers.defaultShow.symbols == "⌃⌥")
-        #expect(ShortcutModifiers.defaultMove.symbols == "⌃⌥⇧")
+        #expect(ShortcutModifiers([.control, .option, .shift]).symbols == "⌃⌥⇧")
         #expect(ShortcutModifiers([.command, .shift, .option, .control]).symbols == "⌃⌥⇧⌘")
     }
 
     @Test func displayNameShowsSymbolAndKeyName() {
         #expect(ShortcutModifiers.defaultShow.displayName == "⌃Control + ⌥Option")
-        #expect(ShortcutModifiers.defaultMove.displayName == "⌃Control + ⌥Option + ⇧Shift")
+        #expect(ShortcutModifiers([.control, .option, .shift]).displayName == "⌃Control + ⌥Option + ⇧Shift")
         #expect(ShortcutModifiers([.shift, .command]).displayName == "⇧Shift + ⌘Command")
     }
 
@@ -39,34 +37,24 @@ struct ShortcutModifiersTests {
         #expect(ShortcutModifiers.fromStored(9, default: .defaultShow) == [.control, .command])
         #expect(ShortcutModifiers.fromStored(4, default: .defaultShow) == .defaultShow)     // Shift だけ
         #expect(ShortcutModifiers.fromStored(6, default: .defaultShow) == .defaultShow)     // Option + Shift
-        #expect(ShortcutModifiers.fromStored(99, default: .defaultMove) == .defaultMove)
+        #expect(ShortcutModifiers.fromStored(99, default: .defaultShow) == .defaultShow)
     }
 
-    @Test func twoShortcutsNeverShareACombination() {
-        let same = ShortcutModifiers.resolved(show: .defaultShow, move: .defaultShow)
-        #expect(same.show == .defaultShow)
-        #expect(same.move == nil)
-        let different = ShortcutModifiers.resolved(show: .defaultShow, move: .defaultMove)
-        #expect(different.move == .defaultMove)
-        let unused = ShortcutModifiers.resolved(show: nil, move: nil)
-        #expect(unused.show == nil && unused.move == nil)
-    }
-
-    @MainActor @Test func settingsRejectTheCombinationTheOtherShortcutUses() {
+    @MainActor @Test func settingsKeepTheShortcutAndTheNewWindowSwitch() {
         let name = "DisplayDeckTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
 
         let settings = AppSettings(defaults: defaults)
         #expect(settings.showShortcut == .defaultShow)
-        #expect(settings.moveShortcut == .defaultMove)
-        settings.setShowShortcut(.defaultMove)                 // 「移す」と同じ → 変わらない
-        #expect(settings.showShortcut == .defaultShow)
+        #expect(settings.opensOnMouseDisplay)                  // 初期値はオン
         settings.setShowShortcut([.control, .command])
-        settings.setMoveShortcut(nil)
+        settings.setOpensOnMouseDisplay(false)
 
         let reloaded = AppSettings(defaults: defaults)
         #expect(reloaded.showShortcut == [.control, .command])
-        #expect(reloaded.moveShortcut == nil)
+        #expect(!reloaded.opensOnMouseDisplay)
+        reloaded.setShowShortcut(nil)
+        #expect(AppSettings(defaults: defaults).showShortcut == nil)
     }
 }

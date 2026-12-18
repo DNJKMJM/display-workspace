@@ -11,7 +11,7 @@ final class AppSettings {
         static let lastWorkspaces = "lastWorkspaces"
         static let languageCode = "languageCode"
         static let showShortcut = "showShortcutModifiers"
-        static let moveShortcut = "moveShortcutModifiers"
+        static let opensOnMouseDisplay = "opensOnMouseDisplay"
         /// macOS が、アプリの表示言語を決めるのに読むキー。
         static let appleLanguages = "AppleLanguages"
     }
@@ -29,8 +29,8 @@ final class AppSettings {
 
     /// 「ワークスペースを出す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
     private(set) var showShortcut: ShortcutModifiers?
-    /// 「ウィンドウを移す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
-    private(set) var moveShortcut: ShortcutModifiers?
+    /// 新しく開いたウィンドウが別の画面に出たとき、マウスがある画面へ移す。
+    private(set) var opensOnMouseDisplay: Bool
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -42,26 +42,19 @@ final class AppSettings {
         displayAliases = defaults.dictionary(forKey: Key.displayAliases) as? [String: String] ?? [:]
         lastWorkspaces = defaults.dictionary(forKey: Key.lastWorkspaces) as? [String: Int] ?? [:]
         languageCode = SettingsRules.validLanguageCode(defaults.string(forKey: Key.languageCode))
-        let shortcuts = ShortcutModifiers.resolved(
-            show: .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow),
-            move: .fromStored(defaults.object(forKey: Key.moveShortcut) as? Int, default: .defaultMove)
-        )
-        showShortcut = shortcuts.show
-        moveShortcut = shortcuts.move
+        showShortcut = .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow)
+        // 保存が無ければオン（初期値）。
+        opensOnMouseDisplay = defaults.object(forKey: Key.opensOnMouseDisplay) as? Bool ?? true
     }
 
-    /// 「移す」と同じ組み合わせは受け付けない。
     func setShowShortcut(_ modifiers: ShortcutModifiers?) {
-        guard modifiers == nil || modifiers != moveShortcut else { return }
         showShortcut = modifiers
         defaults.set(modifiers?.rawValue ?? 0, forKey: Key.showShortcut)
     }
 
-    /// 「出す」と同じ組み合わせは受け付けない。
-    func setMoveShortcut(_ modifiers: ShortcutModifiers?) {
-        guard modifiers == nil || modifiers != showShortcut else { return }
-        moveShortcut = modifiers
-        defaults.set(modifiers?.rawValue ?? 0, forKey: Key.moveShortcut)
+    func setOpensOnMouseDisplay(_ value: Bool) {
+        opensOnMouseDisplay = value
+        defaults.set(value, forKey: Key.opensOnMouseDisplay)
     }
 
     func setWorkspaceCount(_ value: Int) {

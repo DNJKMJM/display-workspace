@@ -1489,112 +1489,6 @@
         }
       }
     },
-    "Move the %@ window to" : {
-      "comment" : "パネルの、ウィンドウを別のワークスペースへ移す行。%@ はアプリ名",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ のウィンドウを移す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 윈도우를 다음으로 이동"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将 %@ 的窗口移到"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將 %@ 的視窗移到"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover la ventana de %@ a"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer la fenêtre de %@ vers"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster von %@ bewegen nach"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover a janela do %@ para"
-          }
-        }
-      }
-    },
-    "Move the window to a workspace" : {
-      "comment" : "設定の項目。ショートカットで、使っているウィンドウを移す",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウィンドウをワークスペースへ移す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "윈도우를 작업 공간으로 이동"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将窗口移到工作区"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將視窗移到工作區"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover la ventana a un espacio de trabajo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer la fenêtre vers un espace de travail"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster in einen Arbeitsbereich bewegen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover a janela para um espaço de trabalho"
-          }
-        }
-      }
-    },
     "Night Shift" : {
       "comment" : "macOS の機能名。訳さない",
       "shouldTranslate" : false
@@ -1860,6 +1754,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir ajustes de Acessibilidade"
+          }
+        }
+      }
+    },
+    "Open new windows on the display with the pointer" : {
+      "comment" : "設定の項目。新しく開いたウィンドウが別の画面に出たら、マウスがある画面へ移す",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいウィンドウをポインタのある画面に開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 윈도우를 포인터가 있는 디스플레이에서 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在指针所在的显示器上打开新窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在指標所在的顯示器上打開新視窗"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir las ventanas nuevas en la pantalla donde está el puntero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les nouvelles fenêtres sur l’écran où se trouve le pointeur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Fenster auf dem Display mit dem Zeiger öffnen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir novas janelas na tela onde está o cursor"
           }
         }
       }

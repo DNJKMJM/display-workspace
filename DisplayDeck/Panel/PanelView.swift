@@ -27,9 +27,6 @@ struct PanelView: View {
             if !workspaces.isTrusted {
                 WorkspacePermissionSection(workspaces: workspaces, relaunch: relaunch)
                 Divider()
-            } else if let target = workspaces.moveTarget {
-                MoveWindowSection(target: target, workspaces: workspaces)
-                Divider()
             }
             NightShiftSection(nightShift: nightShift)
             Divider()
@@ -88,32 +85,6 @@ private struct WorkspaceSwitcher: View {
                 }
             }
         }
-    }
-}
-
-/// パネルを開く直前に使っていたウィンドウを、別のワークスペースへ移す。
-private struct MoveWindowSection: View {
-    let target: WorkspaceStore.MoveTarget
-    let workspaces: WorkspaceStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Move the \(target.appName) window to")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            HStack(spacing: 4) {
-                ForEach(0..<workspaces.layout.count, id: \.self) { workspace in
-                    WorkspaceButton(workspace: workspace, isSelected: target.workspace == workspace) {
-                        workspaces.moveTargetWindow(to: workspace)
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
     }
 }
 

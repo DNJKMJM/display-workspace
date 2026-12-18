@@ -82,7 +82,6 @@ flowchart LR
 - アクセシビリティの許可が無い間は、ボタンを出さず、ディスプレイの一覧の下に案内（見出し「Workspaces」・説明・「Open Accessibility Settings」ボタン）を出す。ボタンを押すと、システム設定のアクセシビリティの画面が開く。許可が出ると、1 秒ほどで案内が消えてボタンが出る
 - ワークスペースは最大 7 つで、ボタンは 7 つまで 1 行に収まる（幅 26pt × 7 + 間隔）
 - アクセシビリティの許可の案内には、「許可したのにボタンが出ないときは起動し直してください」の 1 行と「Restart DisplayDeck」ボタンも置く
-- ウィンドウを移す行: 許可があり、パネルを開く直前に使っていたウィンドウが管理対象のとき、ディスプレイの一覧の下に「Move the（アプリ名）window to」と A・B・C… のボタンを出す。今入っているワークスペースが色付き。押すと、そのウィンドウだけが移る。ウィンドウのタイトルは出さない
 - 画面に別名を付けているときは、行の名前に別名を出す。macOS の名前は、名前に重ねたときの説明で見られる
 
 オン/オフの操作:
@@ -107,13 +106,13 @@ Night Shift の操作:
 ┌ DisplayDeck Settings ───────────────────┐
 │ Workspaces                              │
 │   Number of workspaces      [ 3    ▾ ]  │
+│   Open new windows on the display       │
+│   with the pointer              ( ●)    │
 │   Bring the selected app’s window       │
 │   to the current display        ( ○)    │
 │ Keyboard Shortcuts                      │
 │   Show a workspace                                      │
 │   [ ⌃Control + ⌥Option + 1–3 ▾]                         │  選択欄。Don’t use と 10 通りの組み合わせ
-│   Move the window to a workspace                        │
-│   [ ⌃Control + ⌥Option + ⇧Shift + 1–3 ▾]                │
 │   Press together with a number key: …   │
 │ Display Names                           │
 │   Built-in Retina Display  [         ]  │  入力欄。空のときは macOS の名前を薄く出す

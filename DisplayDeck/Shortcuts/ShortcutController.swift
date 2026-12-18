@@ -5,19 +5,14 @@ import Observation
 final class ShortcutController {
     /// 「ワークスペースを出す」の組み合わせを、macOS に断られた。
     private(set) var showFailed = false
-    /// 「ウィンドウを移す」の組み合わせを、macOS に断られた。
-    private(set) var moveFailed = false
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let center = HotKeyCenter()
 
     init(settings: AppSettings, workspaces: WorkspaceStore) {
         self.settings = settings
-        center.onPress = { [weak workspaces] action, workspace in
-            switch action {
-            case .show: workspaces?.showOnDisplayUnderMouse(workspace)
-            case .move: workspaces?.moveFocusedWindow(to: workspace)
-            }
+        center.onPress = { [weak workspaces] workspace in
+            workspaces?.showOnDisplayUnderMouse(workspace)
         }
         apply()
     }
@@ -27,17 +22,8 @@ final class ShortcutController {
         apply()
     }
 
-    func setMove(_ modifiers: ShortcutModifiers?) {
-        settings.setMoveShortcut(modifiers)
-        apply()
-    }
-
     /// 今の設定で登録をやり直す。ワークスペースの数を変えたあとにも呼ぶ。
     func apply() {
-        let result = center.register(
-            show: settings.showShortcut, move: settings.moveShortcut, count: settings.workspaceCount
-        )
-        showFailed = result.showFailed
-        moveFailed = result.moveFailed
+        showFailed = center.register(show: settings.showShortcut, count: settings.workspaceCount)
     }
 }
