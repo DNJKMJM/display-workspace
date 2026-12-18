@@ -5,6 +5,9 @@ struct PanelView: View {
     let store: DisplayStore
     let nightShift: NightShiftStore
     let workspaces: WorkspaceStore
+    let settings: AppSettings
+    let openSettings: () -> Void
+    let relaunch: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -17,12 +20,15 @@ struct PanelView: View {
                     .padding(.vertical, 24)
             } else {
                 ForEach(store.displays) { display in
-                    DisplayRow(display: display, store: store, workspaces: workspaces)
+                    DisplayRow(display: display, store: store, workspaces: workspaces, settings: settings)
                     Divider()
                 }
             }
             if !workspaces.isTrusted {
-                WorkspacePermissionSection(workspaces: workspaces)
+                WorkspacePermissionSection(workspaces: workspaces, relaunch: relaunch)
+                Divider()
+            } else if let target = workspaces.moveTarget {
+                MoveWindowSection(target: target, workspaces: workspaces)
                 Divider()
             }
             NightShiftSection(nightShift: nightShift)
@@ -46,10 +52,18 @@ struct PanelView: View {
     }
 
     private var footer: some View {
-        Button {
-            NSApplication.shared.terminate(nil)
-        } label: {
-            Text("Quit DisplayDeck")
+        VStack(alignment: .leading, spacing: 0) {
+            footerButton("Settings…", action: openSettings)
+            Divider()
+            footerButton("Quit DisplayDeck") {
+                NSApplication.shared.terminate(nil)
+            }
+        }
+    }
+
+    private func footerButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
@@ -67,31 +81,70 @@ private struct WorkspaceSwitcher: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(0..<workspaces.layout.count, id: \.self) { workspace in
-                let name = WorkspaceLayout.name(of: workspace)
-                let isShown = workspaces.layout.visible[display.id] == workspace
-                Button {
+                WorkspaceButton(
+                    workspace: workspace, isSelected: workspaces.layout.visible[display.id] == workspace
+                ) {
                     workspaces.show(workspace, on: display)
-                } label: {
-                    Text(verbatim: name)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(isShown ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                        .frame(width: 26, height: 20)
-                        .background(
-                            isShown ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
-                            in: RoundedRectangle(cornerRadius: 5)
-                        )
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Workspace \(name)"))
-                .accessibilityAddTraits(isShown ? .isSelected : [])
             }
         }
+    }
+}
+
+/// パネルを開く直前に使っていたウィンドウを、別のワークスペースへ移す。
+private struct MoveWindowSection: View {
+    let target: WorkspaceStore.MoveTarget
+    let workspaces: WorkspaceStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Move the \(target.appName) window to")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            HStack(spacing: 4) {
+                ForEach(0..<workspaces.layout.count, id: \.self) { workspace in
+                    WorkspaceButton(workspace: workspace, isSelected: target.workspace == workspace) {
+                        workspaces.moveTargetWindow(to: workspace)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+}
+
+/// ワークスペース 1 つ分のボタン（A・B・C…）。
+private struct WorkspaceButton: View {
+    let workspace: Int
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let name = WorkspaceLayout.name(of: workspace)
+        Button(action: action) {
+            Text(verbatim: name)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .frame(width: 26, height: 20)
+                .background(
+                    isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
+                    in: RoundedRectangle(cornerRadius: 5)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Workspace \(name)"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 /// アクセシビリティの許可をもらう前に出す案内。
 private struct WorkspacePermissionSection: View {
     let workspaces: WorkspaceStore
+    let relaunch: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -105,6 +158,12 @@ private struct WorkspacePermissionSection: View {
                 workspaces.requestPermission()
             }
             .controlSize(.small)
+            Text("If the buttons don’t appear after allowing, restart DisplayDeck.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Restart DisplayDeck", action: relaunch)
+                .controlSize(.small)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
@@ -171,6 +230,7 @@ struct DisplayRow: View {
     let display: DisplayInfo
     let store: DisplayStore
     let workspaces: WorkspaceStore
+    let settings: AppSettings
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -182,10 +242,12 @@ struct DisplayRow: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(verbatim: display.name)
+                    // 別名があれば別名を出す。macOS の名前は、重ねたときの説明で見られる。
+                    Text(verbatim: settings.alias(for: display.stableKey) ?? display.name)
                         .font(.body.weight(.medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .help(Text(verbatim: display.name))
                     Spacer(minLength: 0)
                     PowerButton(display: display, store: store)
                 }

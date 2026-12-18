@@ -23,6 +23,8 @@ nonisolated struct DisplayInfo: Identifiable, Equatable, Sendable {
     var resolutions: [ResolutionOption] = []
     /// 選択欄に出す解像度（幅の狭い順）。
     var listedResolutions: [ResolutionOption] = []
+    /// つなぎ直しても変わらない、画面を見分ける値（メーカー・機種・製造番号）。設定の保存に使う。
+    var stableKey: String = ""
 
     /// 今の解像度が、選択肢のこの項目かどうか。
     func isCurrent(_ option: ResolutionOption) -> Bool {

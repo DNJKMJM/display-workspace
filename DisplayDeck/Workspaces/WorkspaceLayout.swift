@@ -28,6 +28,21 @@ nonisolated struct WorkspaceLayout: Equatable, Sendable {
         self.count = max(count, 1)
     }
 
+    /// ワークスペースの数を変える。無くなった番号は、どの画面からも外す。
+    /// このあと `reconcile` を呼んで、空いた画面に別のワークスペースを出す。
+    mutating func setCount(_ newCount: Int) {
+        count = max(newCount, 1)
+        visible = visible.filter { $0.value < count }
+        remembered = remembered.filter { $0.value < count }
+    }
+
+    /// 画面に最後に出していたワークスペースを教える（保存してあった値を戻すのに使う）。
+    /// すでに覚えている画面には上書きしない。
+    mutating func remember(_ workspace: Int, for display: CGDirectDisplayID) {
+        guard remembered[display] == nil, (0..<count).contains(workspace) else { return }
+        remembered[display] = workspace
+    }
+
     /// 表示名。0 → A、1 → B…
     static func name(of workspace: Int) -> String {
         guard (0..<26).contains(workspace) else { return String(workspace + 1) }

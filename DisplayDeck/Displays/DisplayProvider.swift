@@ -104,7 +104,8 @@ enum DisplayProvider {
                 isBuiltin: CGDisplayIsBuiltin(id) != 0,
                 currentWidth: pointWidth,
                 currentHeight: pointHeight
-            )
+            ),
+            stableKey: "\(CGDisplayVendorNumber(id))-\(CGDisplayModelNumber(id))-\(CGDisplaySerialNumber(id))"
         )
     }
 

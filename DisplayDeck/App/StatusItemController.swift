@@ -14,7 +14,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// 解像度が変わってから、メニューバーのアイコンの位置が落ち着くまで待つ時間。
     private static let reopenDelay: Duration = .milliseconds(600)
 
-    init(displayStore: DisplayStore, nightShiftStore: NightShiftStore, workspaceStore: WorkspaceStore) {
+    init(
+        displayStore: DisplayStore, nightShiftStore: NightShiftStore, workspaceStore: WorkspaceStore,
+        settings: AppSettings, openSettings: @escaping () -> Void, relaunch: @escaping () -> Void
+    ) {
         self.displayStore = displayStore
         self.nightShiftStore = nightShiftStore
         self.workspaceStore = workspaceStore
@@ -26,7 +29,15 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.animates = false
         popover.delegate = self
         popover.contentViewController = NSHostingController(
-            rootView: PanelView(store: displayStore, nightShift: nightShiftStore, workspaces: workspaceStore)
+            rootView: PanelView(
+                store: displayStore, nightShift: nightShiftStore, workspaces: workspaceStore,
+                settings: settings,
+                openSettings: { [weak self] in
+                    self?.popover.performClose(nil)
+                    openSettings()
+                },
+                relaunch: relaunch
+            )
         )
 
         screenObserver = NotificationCenter.default.addObserver(
@@ -77,6 +88,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
         // 通知を取りこぼしていても、開くたびに最新の構成を見せる。
         displayStore.refresh()
+        workspaceStore.panelWillOpen()
         showPopover()
     }
 

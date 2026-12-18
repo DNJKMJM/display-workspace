@@ -68,6 +68,27 @@ struct WorkspaceLayoutTests {
         #expect(layout.visible == [1: 1, 2: 0])   // 戻った画面は、空いている A
     }
 
+    @Test func shrinkingTheCountDropsWorkspacesThatNoLongerExist() {
+        var layout = layout(displays: [1, 2])
+        _ = layout.show(2, on: 2)                 // 外付けに C
+        layout.setCount(2)                        // C が無くなる
+        #expect(layout.visible == [1: 0])
+        layout.reconcile(displays: [1, 2])
+        #expect(layout.visible == [1: 0, 2: 1])   // 外付けには、残っている B
+        // 1 つまで減らすと、片方の画面は空になる。
+        layout.setCount(1)
+        layout.reconcile(displays: [1, 2])
+        #expect(layout.visible == [1: 0])
+    }
+
+    @Test func savedWorkspaceIsRestoredOnFirstUse() {
+        var layout = WorkspaceLayout(count: 3)
+        layout.remember(2, for: 2)                // 前回、外付けには C を出していた
+        layout.remember(7, for: 1)                // 範囲外の値は無視する
+        layout.reconcile(displays: [1, 2])
+        #expect(layout.visible == [1: 0, 2: 2])
+    }
+
     @Test func noWorkspaceIsEverShownOnTwoDisplays() {
         var layout = layout(displays: [1, 2, 3])
         for (workspace, display) in [(2, 1), (0, 3), (1, 1), (2, 2), (0, 1)] as [(Int, CGDirectDisplayID)] {

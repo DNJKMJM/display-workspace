@@ -6,7 +6,32 @@ import Observation
 final class WorkspaceStore {
     /// アクセシビリティの許可をもらっているか。
     private(set) var isTrusted = false
-    private(set) var layout = WorkspaceLayout()
+    private(set) var layout: WorkspaceLayout
+
+    /// パネルの「このウィンドウを移す」の対象。
+    struct MoveTarget: Equatable {
+        /// ウィンドウのアプリの名前。
+        let appName: String
+        /// 今入っているワークスペース。
+        let workspace: Int
+    }
+
+    /// パネルを開く直前に使っていたウィンドウ。無ければ nil。
+    private(set) var moveTarget: MoveTarget?
+    @ObservationIgnored private var moveTargetWindow: WindowRef?
+    /// 最後に前面に来た、ほかのアプリ。
+    @ObservationIgnored private var lastActivePID: pid_t?
+
+    /// アプリを起動し直す（`AppDelegate` が入れる）。
+    @ObservationIgnored var relaunch: (() -> Void)?
+    /// この起動の中で、許可の画面を開いた。
+    @ObservationIgnored private var didRequestPermission = false
+    @ObservationIgnored private var trustObserver: NSObjectProtocol?
+    @ObservationIgnored private var pendingTrustCheck: Task<Void, Never>?
+    /// 許可の一覧が変わってから、許可の状態を確かめ直すまで待つ時間。
+    private static let trustCheckDelay: Duration = .seconds(2)
+    /// 「許可を出したあとの起動し直し」で起動したことを示す引数。起動し直しを繰り返さないために付ける。
+    static let afterPermissionArgument = "--after-permission"
 
     /// 管理しているウィンドウ 1 枚分。
     private struct Tracked {
@@ -23,13 +48,24 @@ final class WorkspaceStore {
 
     @ObservationIgnored private var windows: [WindowRef: Tracked] = [:]
     @ObservationIgnored private let displayStore: DisplayStore
+    @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private var trustPolling: Task<Void, Never>?
     @ObservationIgnored private var activationObserver: NSObjectProtocol?
     /// パネルを開いている間、許可が出たかを見に行く間隔。
     private static let trustPollInterval: Duration = .seconds(1)
 
-    init(displayStore: DisplayStore) {
+    init(displayStore: DisplayStore, settings: AppSettings) {
         self.displayStore = displayStore
+        self.settings = settings
+        layout = WorkspaceLayout(count: settings.workspaceCount)
+        // システム設定でアクセシビリティの許可が切り替わると、macOS がこの通知を出す。
+        trustObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.accessibilityListDidChange()
+            }
+        }
         displayStore.onChange = { [weak self] in
             self?.displaysDidChange()
         }
@@ -49,7 +85,25 @@ final class WorkspaceStore {
 
     /// システム設定のアクセシビリティの画面を開く。
     func requestPermission() {
+        didRequestPermission = true
         WindowProvider.requestTrust()
+    }
+
+    /// システム設定で、どれかのアプリのアクセシビリティの許可が切り替わった。
+    ///
+    /// 起動中のアプリは、自分に許可が出たことに気づけない場合がある。少し待っても
+    /// 「許可なし」のままで、この起動の中で許可の画面を開いていたなら、1 回だけ起動し直す。
+    private func accessibilityListDidChange() {
+        pendingTrustCheck?.cancel()
+        pendingTrustCheck = Task { [weak self] in
+            try? await Task.sleep(for: Self.trustCheckDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.refreshTrust()
+            let alreadyRelaunched = CommandLine.arguments.contains(Self.afterPermissionArgument)
+            if !self.isTrusted, self.didRequestPermission, !alreadyRelaunched {
+                self.relaunch?()
+            }
+        }
     }
 
     /// 許可の状態を読み直す。許可が出た直後なら、今あるウィンドウを登録する。
@@ -58,15 +112,35 @@ final class WorkspaceStore {
         guard trusted != isTrusted else { return }
         isTrusted = trusted
         if trusted {
-            layout.reconcile(displays: screens().map(\.id))
+            reconcileLayout()
             sync()
+        } else {
+            moveTarget = nil
+            moveTargetWindow = nil
         }
+    }
+
+    /// パネルを開く直前に呼ぶ。そのとき使っていたウィンドウを「移す」の対象として覚える。
+    func panelWillOpen() {
+        refreshTrust()
+        sync()
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let front = NSWorkspace.shared.frontmostApplication
+        let pid = front.flatMap { $0.processIdentifier == ownPID ? nil : $0.processIdentifier } ?? lastActivePID
+        guard isTrusted, let pid,
+              let window = WindowProvider.focusedWindow(pid: pid), let tracked = windows[window],
+              let name = NSRunningApplication(processIdentifier: pid)?.localizedName
+        else {
+            moveTarget = nil
+            moveTargetWindow = nil
+            return
+        }
+        moveTargetWindow = window
+        moveTarget = MoveTarget(appName: name, workspace: tracked.workspace)
     }
 
     /// パネルを開いたときに呼ぶ。
     func panelDidOpen() {
-        refreshTrust()
-        sync()
         trustPolling?.cancel()
         guard !isTrusted else { return }
         trustPolling = Task { [weak self] in
@@ -102,7 +176,9 @@ final class WorkspaceStore {
             return
         case .replaced:
             applyLayout()
+            saveLayout()
         case .swapped(let otherID):
+            saveLayout()
             guard let other = all.first(where: { $0.id == otherID }),
                   let previous = layout.visible[otherID]
             else { return applyLayout() }
@@ -113,6 +189,78 @@ final class WorkspaceStore {
                 } else if tracked.workspace == previous {
                     WindowProvider.setFrame(WindowPlacement.place(frame, from: here.bounds, into: other.bounds), of: window)
                 }
+            }
+        }
+    }
+
+    /// 「移す」の対象のウィンドウを、別のワークスペースへ移す。
+    func moveTargetWindow(to workspace: Int) {
+        guard isTrusted, (0..<layout.count).contains(workspace),
+              let window = moveTargetWindow, let tracked = windows[window],
+              tracked.workspace != workspace, let frame = WindowProvider.frame(of: window)
+        else { return }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        let current = WindowPlacement.index(ofDisplayContaining: frame, in: bounds).map { all[$0] }
+
+        if let id = layout.display(showing: workspace), let target = all.first(where: { $0.id == id }) {
+            // 移す先が別の画面に出ている: その画面へ動かす。
+            let source = tracked.parked?.source ?? current?.bounds
+            let original = tracked.parked?.frame ?? frame
+            WindowProvider.setFrame(WindowPlacement.place(original, from: source, into: target.bounds), of: window)
+            windows[window] = Tracked(workspace: workspace)
+        } else {
+            // 移す先がしまわれている: このウィンドウもしまう。
+            let home = current ?? all.first
+            guard let home else { return }
+            let others = bounds.filter { $0 != home.bounds }
+            windows[window] = Tracked(
+                workspace: workspace, parked: tracked.parked ?? (frame, home.bounds)
+            )
+            WindowProvider.setOrigin(
+                WindowPlacement.parkedOrigin(size: frame.size, on: home.bounds, others: others), of: window
+            )
+        }
+        moveTarget = moveTarget.map { MoveTarget(appName: $0.appName, workspace: workspace) }
+    }
+
+    /// ワークスペースの数を変える。無くなるワークスペースのウィンドウは、最後のワークスペースへ移す。
+    func setCount(_ count: Int) {
+        settings.setWorkspaceCount(count)
+        let count = settings.workspaceCount
+        guard count != layout.count else { return }
+        if isTrusted {
+            sync()
+            for (window, tracked) in windows where tracked.workspace >= count {
+                windows[window]?.workspace = count - 1
+            }
+        }
+        layout.setCount(count)
+        if let target = moveTarget, target.workspace >= count {
+            moveTarget = MoveTarget(appName: target.appName, workspace: count - 1)
+        }
+        guard isTrusted else { return }
+        reconcileLayout()
+        applyLayout()
+    }
+
+    /// 使える画面に合わせて割り当てを直し、保存する。
+    private func reconcileLayout() {
+        let displays = usableDisplays()
+        for display in displays {
+            if let last = settings.lastWorkspaces[display.stableKey] {
+                layout.remember(last, for: display.id)
+            }
+        }
+        layout.reconcile(displays: displays.map(\.id))
+        saveLayout()
+    }
+
+    /// 画面ごとの、今出しているワークスペースを保存する。
+    private func saveLayout() {
+        for display in usableDisplays() {
+            if let workspace = layout.visible[display.id] {
+                settings.setLastWorkspace(workspace, for: display.stableKey)
             }
         }
     }
@@ -196,7 +344,7 @@ final class WorkspaceStore {
     /// 画面の構成が変わった（抜き差し・オン/オフ・解像度）。
     private func displaysDidChange() {
         guard isTrusted else { return }
-        layout.reconcile(displays: screens().map(\.id))
+        reconcileLayout()
         applyLayout(reparking: true)
         sync()
     }
@@ -204,22 +352,35 @@ final class WorkspaceStore {
     /// アプリが前面に来た（⌘Tab・Dock のクリックなど）。
     /// 使っているウィンドウがしまわれていたら、マウスがある画面に出ているワークスペースへ移して出す。
     private func applicationDidActivate(pid: pid_t) {
-        guard isTrusted, pid != ProcessInfo.processInfo.processIdentifier else { return }
-        guard let window = WindowProvider.focusedWindow(pid: pid),
-              let tracked = windows[window], let parked = tracked.parked,
-              layout.display(showing: tracked.workspace) == nil
-        else {
-            sync()
-            return
-        }
+        guard pid != ProcessInfo.processInfo.processIdentifier else { return }
+        lastActivePID = pid
+        guard isTrusted else { return }
+        sync()
+        guard let window = WindowProvider.focusedWindow(pid: pid), let tracked = windows[window] else { return }
+
         let all = screens()
         let bounds = all.map(\.bounds)
         let underMouse = WindowProvider.mouseLocation()
             .flatMap { WindowPlacement.index(containing: $0, in: bounds) }
             .map { all[$0] }
         guard let target = underMouse ?? all.first, let visible = layout.visible[target.id] else { return }
-        WindowProvider.setFrame(WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window)
-        windows[window] = Tracked(workspace: visible)
+
+        if let parked = tracked.parked, layout.display(showing: tracked.workspace) == nil {
+            // しまってあるウィンドウ: マウスがある画面に出す。
+            WindowProvider.setFrame(
+                WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window
+            )
+            windows[window] = Tracked(workspace: visible)
+        } else if settings.bringsActivatedWindow, tracked.parked == nil,
+                  let frame = WindowProvider.frame(of: window),
+                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
+                  all[index].id != target.id {
+            // 設定がオンのとき: 別の画面に見えているウィンドウも、マウスがある画面へ持ってくる。
+            WindowProvider.setFrame(
+                WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
+            )
+            windows[window] = Tracked(workspace: visible)
+        }
     }
 
     /// しまってあるウィンドウを、すべて画面内に戻す。アプリの終了時に呼ぶ。
@@ -236,8 +397,10 @@ final class WorkspaceStore {
 
     /// ワークスペースを出せる画面。オフにしている画面と、ミラーで同じ映像を出している画面は除く。
     private func screens() -> [Screen] {
-        displayStore.displays
-            .filter { !displayStore.offDisplayIDs.contains($0.id) && !$0.isMirrored }
-            .map { Screen(id: $0.id, bounds: DisplayProvider.bounds(of: $0.id)) }
+        usableDisplays().map { Screen(id: $0.id, bounds: DisplayProvider.bounds(of: $0.id)) }
+    }
+
+    private func usableDisplays() -> [DisplayInfo] {
+        displayStore.displays.filter { !displayStore.offDisplayIDs.contains($0.id) && !$0.isMirrored }
     }
 }

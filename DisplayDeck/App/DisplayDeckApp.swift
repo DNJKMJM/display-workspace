@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var displayStore: DisplayStore?
     private var nightShiftStore: NightShiftStore?
     private var workspaceStore: WorkspaceStore?
+    private var settingsWindowController: SettingsWindowController?
     private var signalSources: [DispatchSourceSignal] = []
     private var statusItemController: StatusItemController?
 
@@ -25,10 +26,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let nightShift = NightShiftStore()
         displayStore = store
         nightShiftStore = nightShift
-        let workspaces = WorkspaceStore(displayStore: store)
+        let settings = AppSettings()
+        let workspaces = WorkspaceStore(displayStore: store, settings: settings)
+        workspaces.relaunch = { [weak self] in
+            self?.relaunch(arguments: [WorkspaceStore.afterPermissionArgument])
+        }
         workspaceStore = workspaces
+        let settingsWindow = SettingsWindowController { [weak self] in
+            SettingsView(settings: settings, displayStore: store, workspaces: workspaces) {
+                self?.relaunch(arguments: [])
+            }
+        }
+        settingsWindowController = settingsWindow
         statusItemController = StatusItemController(
-            displayStore: store, nightShiftStore: nightShift, workspaceStore: workspaces
+            displayStore: store, nightShiftStore: nightShift, workspaceStore: workspaces,
+            settings: settings,
+            openSettings: { settingsWindow.show() },
+            relaunch: { [weak self] in self?.relaunch(arguments: []) }
         )
         restoreOnTerminationSignals()
     }
@@ -48,6 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             source.resume()
             signalSources.append(source)
         }
+    }
+
+    /// アプリを起動し直す。しまったウィンドウと暗くした画面は、終了の処理で先に戻る。
+    private func relaunch(arguments: [String]) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // 今のアプリが終わるのを少し待ってから開く。パスと引数は、シェルの引数として渡す。
+        process.arguments = ["-c", "sleep 0.7; /usr/bin/open \"$0\" --args \"$@\"", Bundle.main.bundlePath] + arguments
+        try? process.run()
+        NSApplication.shared.terminate(nil)
     }
 
     private func restoreEverything() {
