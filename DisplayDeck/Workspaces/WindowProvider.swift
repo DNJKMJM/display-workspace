@@ -48,14 +48,54 @@ enum WindowProvider {
         var result: [WindowRef] = []
         for app in NSWorkspace.shared.runningApplications
         where app.activationPolicy == .regular && app.processIdentifier != ownPID && !app.isTerminated {
-            let pid = app.processIdentifier
-            let appElement = applicationElement(pid: pid)
-            guard let elements: [AXUIElement] = value(of: appElement, kAXWindowsAttribute) else { continue }
-            for element in elements where isManageable(element) {
-                result.append(WindowRef(element: element, pid: pid))
-            }
+            result += windows(pid: app.processIdentifier)
         }
         return result
+    }
+
+    /// そのアプリの、扱えるウィンドウすべて。
+    static func windows(pid: pid_t) -> [WindowRef] {
+        let appElement = applicationElement(pid: pid)
+        guard let elements: [AXUIElement] = value(of: appElement, kAXWindowsAttribute) else { return [] }
+        return elements.filter(isManageable).map { WindowRef(element: $0, pid: pid) }
+    }
+
+    /// 最小化されている、普通のウィンドウすべて。
+    static func minimizedWindows() -> [WindowRef] {
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        var result: [WindowRef] = []
+        for app in NSWorkspace.shared.runningApplications
+        where app.activationPolicy == .regular && app.processIdentifier != ownPID && !app.isTerminated {
+            result += minimizedWindows(pid: app.processIdentifier)
+        }
+        return result
+    }
+
+    /// そのアプリの、最小化されている普通のウィンドウ。
+    static func minimizedWindows(pid: pid_t) -> [WindowRef] {
+        standardWindows(pid: pid).filter(isMinimized)
+    }
+
+    /// そのアプリに、最小化されていない普通のウィンドウ（全画面表示も含む）が 1 枚でもあるか。
+    static func hasOpenWindow(pid: pid_t) -> Bool {
+        standardWindows(pid: pid).contains { !isMinimized($0) }
+    }
+
+    private static func standardWindows(pid: pid_t) -> [WindowRef] {
+        guard let elements: [AXUIElement] = value(of: applicationElement(pid: pid), kAXWindowsAttribute)
+        else { return [] }
+        return elements.filter(isStandard).map { WindowRef(element: $0, pid: pid) }
+    }
+
+    /// 最小化を解く。
+    @discardableResult
+    static func restore(_ window: WindowRef) -> Bool {
+        AXUIElementSetAttributeValue(window.element, kAXMinimizedAttribute as CFString, kCFBooleanFalse) == .success
+    }
+
+    /// 今、最小化されているか。
+    static func isMinimized(_ window: WindowRef) -> Bool {
+        value(of: window.element, kAXMinimizedAttribute) ?? false
     }
 
     /// そのアプリで今使っているウィンドウ。扱えないウィンドウなら nil。
@@ -122,13 +162,125 @@ enum WindowProvider {
         return raw as? T
     }
 
+    /// 普通のウィンドウ（ダイアログやパレットではない）。
+    /// 普通のウィンドウか。
+    ///
+    /// Finder などは、最小化している間だけ普通のウィンドウを「ダイアログ」として返すので、
+    /// 最小化中のダイアログも普通のウィンドウとして扱う（本物のダイアログは最小化できない）。
+    private static func isStandard(_ element: AXUIElement) -> Bool {
+        guard let role: String = value(of: element, kAXRoleAttribute), role == kAXWindowRole as String,
+              let subrole: String = value(of: element, kAXSubroleAttribute)
+        else { return false }
+        if subrole == kAXStandardWindowSubrole as String { return true }
+        guard subrole == kAXDialogSubrole as String else { return false }
+        return value(of: element, kAXMinimizedAttribute) ?? false
+    }
+
     /// 普通のウィンドウで、最小化も全画面表示もされていない。
     private static func isManageable(_ element: AXUIElement) -> Bool {
-        guard let subrole: String = value(of: element, kAXSubroleAttribute),
-              subrole == kAXStandardWindowSubrole as String
-        else { return false }
+        guard isStandard(element) else { return false }
         if let minimized: Bool = value(of: element, kAXMinimizedAttribute), minimized { return false }
         if let fullScreen: Bool = value(of: element, "AXFullScreen"), fullScreen { return false }
         return true
+    }
+}
+
+extension WindowProvider {
+    /// ほかのアプリでウィンドウが開いた・最小化から戻ったことを知らせる。
+    ///
+    /// アプリごとに、アクセシビリティの通知（`AXObserver`）を受ける。アクセシビリティの許可が要る。
+    final class Watcher {
+        /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
+        /// 引数は新しく開いたウィンドウ（起動したばかりのアプリなら、そのアプリのウィンドウすべて）。
+        /// 最小化から戻っただけなら空。
+        var onChange: (([WindowRef]) -> Void)?
+        /// ウィンドウが最小化された（true）・最小化から戻った（false）。
+        var onMinimized: ((WindowRef, Bool) -> Void)?
+
+        private var observers: [pid_t: AXObserver] = [:]
+        private var tokens: [NSObjectProtocol] = []
+        /// アプリが起動してから、通知を受け始めるまで待つ時間（起動の直後は受け付けないアプリがある）。
+        private static let launchDelay: Duration = .seconds(1)
+        private static let notifications = [
+            kAXWindowCreatedNotification, kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification,
+        ]
+
+        /// 通知を受け始める。2 回目以降は何もしない。
+        func start() {
+            guard tokens.isEmpty else { return }
+            let center = NSWorkspace.shared.notificationCenter
+            tokens.append(center.addObserver(
+                forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+            ) { [weak self] notification in
+                let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard let pid = app?.processIdentifier else { return }
+                MainActor.assumeIsolated {
+                    self?.applicationDidLaunch(pid: pid)
+                }
+            })
+            tokens.append(center.addObserver(
+                forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+            ) { [weak self] notification in
+                let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard let pid = app?.processIdentifier else { return }
+                MainActor.assumeIsolated {
+                    self?.unwatch(pid: pid)
+                }
+            })
+            for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+                watch(pid: app.processIdentifier)
+            }
+        }
+
+        private func applicationDidLaunch(pid: pid_t) {
+            Task { [weak self] in
+                try? await Task.sleep(for: Self.launchDelay)
+                guard let self,
+                      NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
+                else { return }
+                self.watch(pid: pid)
+                self.onChange?(WindowProvider.windows(pid: pid))
+            }
+        }
+
+        private func watch(pid: pid_t) {
+            guard observers[pid] == nil, pid != ProcessInfo.processInfo.processIdentifier else { return }
+            var created: AXObserver?
+            let callback: AXObserverCallback = { _, element, notification, refcon in
+                guard let refcon else { return }
+                let address = Int(bitPattern: refcon)
+                let name = notification as String
+                var pid: pid_t = 0
+                let window = AXUIElementGetPid(element, &pid) == .success
+                    ? WindowRef(element: element, pid: pid) : nil
+                // 通知は、メインスレッドの実行ループに載せているので、メインスレッドで届く。
+                MainActor.assumeIsolated {
+                    guard let pointer = UnsafeRawPointer(bitPattern: address) else { return }
+                    let watcher = Unmanaged<Watcher>.fromOpaque(pointer).takeUnretainedValue()
+                    if name == kAXWindowMiniaturizedNotification {
+                        if let window { watcher.onMinimized?(window, true) }
+                        return
+                    }
+                    if name == kAXWindowDeminiaturizedNotification, let window {
+                        watcher.onMinimized?(window, false)
+                    }
+                    let created = name == kAXWindowCreatedNotification ? [window].compactMap { $0 } : []
+                    watcher.onChange?(created)
+                }
+            }
+            guard AXObserverCreate(pid, callback, &created) == .success, let observer = created else { return }
+            let app = WindowProvider.applicationElement(pid: pid)
+            let refcon = Unmanaged.passUnretained(self).toOpaque()
+            for name in Self.notifications {
+                AXObserverAddNotification(observer, app, name as CFString, refcon)
+            }
+            CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+            observers[pid] = observer
+        }
+
+        private func unwatch(pid: pid_t) {
+            guard let observer = observers.removeValue(forKey: pid) else { return }
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+        }
     }
 }

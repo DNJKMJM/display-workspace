@@ -27,9 +27,6 @@ struct PanelView: View {
             if !workspaces.isTrusted {
                 WorkspacePermissionSection(workspaces: workspaces, relaunch: relaunch)
                 Divider()
-            } else if let target = workspaces.moveTarget {
-                MoveWindowSection(target: target, workspaces: workspaces)
-                Divider()
             }
             NightShiftSection(nightShift: nightShift)
             Divider()
@@ -88,32 +85,6 @@ private struct WorkspaceSwitcher: View {
                 }
             }
         }
-    }
-}
-
-/// パネルを開く直前に使っていたウィンドウを、別のワークスペースへ移す。
-private struct MoveWindowSection: View {
-    let target: WorkspaceStore.MoveTarget
-    let workspaces: WorkspaceStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Move the \(target.appName) window to")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            HStack(spacing: 4) {
-                ForEach(0..<workspaces.layout.count, id: \.self) { workspace in
-                    WorkspaceButton(workspace: workspace, isSelected: target.workspace == workspace) {
-                        workspaces.moveTargetWindow(to: workspace)
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
     }
 }
 
@@ -390,25 +361,22 @@ private struct PowerButton: View {
         store.offDisplayIDs.contains(display.id)
     }
 
-    private var isEnabled: Bool {
-        isOff || store.canTurnOff(display)
-    }
-
     var body: some View {
         Button {
             store.setPower(on: isOff, for: display)
         } label: {
             Image(systemName: "power")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(isOff || !isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+                .foregroundStyle(isOff ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
                 .frame(width: 22, height: 22)
                 .background(
-                    isOff || !isEnabled ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color.accentColor),
+                    isOff ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color.accentColor),
                     in: Circle()
                 )
         }
         .buttonStyle(.plain)
-        .disabled(!isEnabled)
+        // 最後の 1 台などオフにできない画面も、点いている見た目のままにする（押しても何も起きない。
+        // 無効の見た目にすると、オフの画面と見分けがつかない）。理由は、重ねたときの説明に出す。
         .help(helpText)
         .accessibilityLabel(isOff ? Text("Turn On") : Text("Turn Off"))
     }

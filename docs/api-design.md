@@ -26,7 +26,7 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `WorkspaceLayout` | `Workspaces/` | どの画面にどのワークスペースを出しているか（出す・入れ替える・画面の増減に合わせる・名前）。macOS に触らない計算 |
 | `WindowPlacement` | `Workspaces/` | ウィンドウの置き場所の計算（しまう位置・画面に収める・どの画面の上にあるか）。macOS に触らない計算 |
 | `WindowProvider` / `WindowRef` | `Workspaces/` | アクセシビリティ API で、ほかのアプリのウィンドウを調べて動かす。許可の確認と、システム設定を開く処理もここ。アクセシビリティ API に触るのはここだけ |
-| `WorkspaceStore` | `Workspaces/` | ワークスペースの状態（許可・割り当て・ウィンドウの記録）を保持し、出す・しまう・調べ直す。画面の構成変更とアプリの前面切り替えを受ける |
+| `WorkspaceStore` | `Workspaces/` | ワークスペースの状態（許可・割り当て・ウィンドウの記録）を保持し、出す・しまう・調べ直す。画面の構成変更・アプリの前面切り替え・ウィンドウが開いた知らせを受ける。新しく開いたウィンドウを、マウスがあった画面へ移す。マウスのボタンが押されたら、最小化されているウィンドウの戻り先をマウスがある画面へ移す |
 | `SettingsRules` | `Settings/` | 設定の値の決まり（ワークスペースの数の範囲・別名の整え方・選べる言語）。保存や macOS に触らない計算 |
 | `AppSettings` | `Settings/` | 設定を保持して保存する（`UserDefaults`） |
 | `LoginItem` | `Settings/` | ログイン時に起動の設定（`SMAppService`） |
@@ -55,6 +55,8 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `AXUIElementCreateApplication` / `AXUIElementCopyAttributeValue`（`AXWindows`・`AXFocusedWindow`・`AXPosition`・`AXSize`・`AXSubrole`・`AXMinimized`・`AXFullScreen`） | ほかのアプリのウィンドウの一覧・位置・大きさ・種類を読む |
 | `AXUIElementSetAttributeValue`（`AXPosition`・`AXSize`） | ウィンドウを動かす・大きさを変える |
 | `AXUIElementSetMessagingTimeout` | 応答しないアプリを待つ時間を 0.5 秒に抑える |
+| `AXObserver`（`kAXWindowCreatedNotification`・`kAXWindowDeminiaturizedNotification`） | ウィンドウが開いた・最小化から戻ったことを、アプリごとに知る |
+| `NSWorkspace.didLaunchApplicationNotification` / `didTerminateApplicationNotification` | 起動したアプリの通知を受け始める・終了したアプリの分をやめる |
 | `NSWorkspace.didActivateApplicationNotification` | アプリが前面に来たことを知る（しまってあるウィンドウを出すため） |
 | `CGEvent(source:).location` | マウスがある画面を知る |
 | `CGDisplayVendorNumber` / `CGDisplayModelNumber` / `CGDisplaySerialNumber` | 画面を見分ける値を作る |

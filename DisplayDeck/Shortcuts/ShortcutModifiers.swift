@@ -11,8 +11,6 @@ nonisolated struct ShortcutModifiers: OptionSet, Hashable, Sendable {
 
     /// 「ワークスペースを出す」の初期値。
     static let defaultShow: ShortcutModifiers = [.control, .option]
-    /// 「ウィンドウを移す」の初期値。
-    static let defaultMove: ShortcutModifiers = [.control, .option, .shift]
 
     /// 設定で選べる組み合わせ。
     ///
@@ -55,13 +53,5 @@ nonisolated struct ShortcutModifiers: OptionSet, Hashable, Sendable {
         if stored == 0 { return nil }
         let value = ShortcutModifiers(rawValue: stored)
         return choices.contains(value) ? value : fallback
-    }
-
-    /// 2 つのショートカットが同じ組み合わせにならないようにする。同じなら「移す」を使わないにする。
-    static func resolved(
-        show: ShortcutModifiers?, move: ShortcutModifiers?
-    ) -> (show: ShortcutModifiers?, move: ShortcutModifiers?) {
-        if let show, show == move { return (show, nil) }
-        return (show, move)
     }
 }

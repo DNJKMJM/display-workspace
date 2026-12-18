@@ -5,14 +5,8 @@ import Carbon.HIToolbox
 /// 使うのは Carbon の `RegisterEventHotKey`（公開の API。アクセシビリティなどの許可は要らない）。
 /// Carbon に触るのはこのファイルだけにする。
 final class HotKeyCenter {
-    /// ショートカットの種類。
-    enum Action: UInt32 {
-        case show = 0
-        case move = 1
-    }
-
     /// ショートカットが押された。番号はワークスペース（0 始まり）。
-    var onPress: ((Action, Int) -> Void)?
+    var onPress: ((Int) -> Void)?
 
     private var registered: [EventHotKeyRef] = []
     private var handler: EventHandlerRef?
@@ -22,7 +16,6 @@ final class HotKeyCenter {
     private static let digitKeyCodes = [
         kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7,
     ]
-    private static let idsPerAction: UInt32 = 100
 
     init() {
         var spec = EventTypeSpec(
@@ -53,43 +46,32 @@ final class HotKeyCenter {
     /// 登録をやり直す。
     /// - Parameters:
     ///   - show: 「ワークスペースを出す」の組み合わせ。nil は使わない。
-    ///   - move: 「ウィンドウを移す」の組み合わせ。nil は使わない。
     ///   - count: ワークスペースの数。数字キーは 1 からこの数まで登録する。
-    /// - Returns: macOS に登録を断られたか。
-    func register(
-        show: ShortcutModifiers?, move: ShortcutModifiers?, count: Int
-    ) -> (showFailed: Bool, moveFailed: Bool) {
+    /// - Returns: macOS に登録を断られたら true。
+    func register(show: ShortcutModifiers?, count: Int) -> Bool {
         for ref in registered {
             UnregisterEventHotKey(ref)
         }
         registered = []
-        let showFailed = show.map { !register($0, for: .show, count: count) } ?? false
-        let moveFailed = move.map { !register($0, for: .move, count: count) } ?? false
-        return (showFailed, moveFailed)
-    }
-
-    private func register(_ modifiers: ShortcutModifiers, for action: Action, count: Int) -> Bool {
-        var succeeded = true
+        guard let show else { return false }
+        var failed = false
         for (index, keyCode) in Self.digitKeyCodes.prefix(count).enumerated() {
             var ref: EventHotKeyRef?
-            let id = EventHotKeyID(
-                signature: Self.signature, id: action.rawValue * Self.idsPerAction + UInt32(index)
-            )
+            let id = EventHotKeyID(signature: Self.signature, id: UInt32(index))
             let status = RegisterEventHotKey(
-                UInt32(keyCode), Self.carbonFlags(modifiers), id, GetApplicationEventTarget(), 0, &ref
+                UInt32(keyCode), Self.carbonFlags(show), id, GetApplicationEventTarget(), 0, &ref
             )
             if status == noErr, let ref {
                 registered.append(ref)
             } else {
-                succeeded = false
+                failed = true
             }
         }
-        return succeeded
+        return failed
     }
 
     private func pressed(_ number: UInt32) {
-        guard let action = Action(rawValue: number / Self.idsPerAction) else { return }
-        onPress?(action, Int(number % Self.idsPerAction))
+        onPress?(Int(number))
     }
 
     private static func carbonFlags(_ modifiers: ShortcutModifiers) -> UInt32 {

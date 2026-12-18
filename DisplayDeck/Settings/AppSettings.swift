@@ -6,20 +6,17 @@ import Observation
 final class AppSettings {
     private enum Key {
         static let workspaceCount = "workspaceCount"
-        static let bringsActivatedWindow = "bringsActivatedWindow"
         static let displayAliases = "displayAliases"
         static let lastWorkspaces = "lastWorkspaces"
         static let languageCode = "languageCode"
         static let showShortcut = "showShortcutModifiers"
-        static let moveShortcut = "moveShortcutModifiers"
+        static let opensOnMouseDisplay = "opensOnMouseDisplay"
         /// macOS が、アプリの表示言語を決めるのに読むキー。
         static let appleLanguages = "AppleLanguages"
     }
 
     /// ワークスペースの数。
     private(set) var workspaceCount: Int
-    /// 前面に来たアプリのウィンドウが別の画面に見えているとき、マウスがある画面へ持ってくる。
-    private(set) var bringsActivatedWindow: Bool
     /// 画面の別名。キーは画面を見分ける値（`DisplayInfo.stableKey`）。
     private(set) var displayAliases: [String: String]
     /// 画面ごとの、最後に出していたワークスペース。
@@ -29,8 +26,9 @@ final class AppSettings {
 
     /// 「ワークスペースを出す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
     private(set) var showShortcut: ShortcutModifiers?
-    /// 「ウィンドウを移す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
-    private(set) var moveShortcut: ShortcutModifiers?
+    /// 開くウィンドウ（新しいウィンドウ・⌘Tab や Dock で選んだアプリのウィンドウ）が別の画面に出たとき、
+    /// マウスがある画面へ移す。
+    private(set) var opensOnMouseDisplay: Bool
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -38,40 +36,27 @@ final class AppSettings {
         self.defaults = defaults
         let count = defaults.object(forKey: Key.workspaceCount) as? Int ?? WorkspaceLayout.defaultCount
         workspaceCount = SettingsRules.clampedWorkspaceCount(count)
-        bringsActivatedWindow = defaults.bool(forKey: Key.bringsActivatedWindow)
         displayAliases = defaults.dictionary(forKey: Key.displayAliases) as? [String: String] ?? [:]
         lastWorkspaces = defaults.dictionary(forKey: Key.lastWorkspaces) as? [String: Int] ?? [:]
         languageCode = SettingsRules.validLanguageCode(defaults.string(forKey: Key.languageCode))
-        let shortcuts = ShortcutModifiers.resolved(
-            show: .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow),
-            move: .fromStored(defaults.object(forKey: Key.moveShortcut) as? Int, default: .defaultMove)
-        )
-        showShortcut = shortcuts.show
-        moveShortcut = shortcuts.move
+        showShortcut = .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow)
+        // 保存が無ければオン（初期値）。
+        opensOnMouseDisplay = defaults.object(forKey: Key.opensOnMouseDisplay) as? Bool ?? true
     }
 
-    /// 「移す」と同じ組み合わせは受け付けない。
     func setShowShortcut(_ modifiers: ShortcutModifiers?) {
-        guard modifiers == nil || modifiers != moveShortcut else { return }
         showShortcut = modifiers
         defaults.set(modifiers?.rawValue ?? 0, forKey: Key.showShortcut)
     }
 
-    /// 「出す」と同じ組み合わせは受け付けない。
-    func setMoveShortcut(_ modifiers: ShortcutModifiers?) {
-        guard modifiers == nil || modifiers != showShortcut else { return }
-        moveShortcut = modifiers
-        defaults.set(modifiers?.rawValue ?? 0, forKey: Key.moveShortcut)
+    func setOpensOnMouseDisplay(_ value: Bool) {
+        opensOnMouseDisplay = value
+        defaults.set(value, forKey: Key.opensOnMouseDisplay)
     }
 
     func setWorkspaceCount(_ value: Int) {
         workspaceCount = SettingsRules.clampedWorkspaceCount(value)
         defaults.set(workspaceCount, forKey: Key.workspaceCount)
-    }
-
-    func setBringsActivatedWindow(_ value: Bool) {
-        bringsActivatedWindow = value
-        defaults.set(value, forKey: Key.bringsActivatedWindow)
     }
 
     func alias(for stableKey: String) -> String? {

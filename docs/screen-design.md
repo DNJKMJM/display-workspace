@@ -33,7 +33,7 @@ flowchart LR
 ├──────────────────────────────────────┤
 │ 💻  Built-in Retina Display          │  アイコン（内蔵=ノート型 / 外付け=モニター型）と名前
 │     [Built-in] [Main]                │  内蔵 / 外付け、メイン、ミラーリング中 のラベル
-│     [A] [B] [C]                      │  ワークスペース（今出ているものが色付き。許可があるときだけ）
+│     [1] [2] [3]                      │  ワークスペース（今出ているものが色付き。許可があるときだけ）
 │     3024 × 1964 px · Looks like      │  実ピクセル・見かけの大きさ・リフレッシュレート
 │     1512 × 982 · 120 Hz              │
 │     [ 3024×1964(Default)        ▾ ]  │  倍率の選択欄
@@ -76,20 +76,19 @@ flowchart LR
 
 ワークスペースの操作:
 
-- 各画面の行に、ワークスペースのボタン（A・B・C…）を 1 行で並べる。その画面に今出ているものをアクセントカラーにする
+- 各画面の行に、ワークスペースのボタン（1・2・3…）を 1 行で並べる。その画面に今出ているものをアクセントカラーにする
 - 押すと、そのワークスペースをその画面に出す。別の画面に出ているものを押すと、2 つの画面の中身が入れ替わる
 - オフの画面・ミラーリング中の画面・ワークスペースが割り当たっていない画面には、ボタンを出さない
 - アクセシビリティの許可が無い間は、ボタンを出さず、ディスプレイの一覧の下に案内（見出し「Workspaces」・説明・「Open Accessibility Settings」ボタン）を出す。ボタンを押すと、システム設定のアクセシビリティの画面が開く。許可が出ると、1 秒ほどで案内が消えてボタンが出る
 - ワークスペースは最大 7 つで、ボタンは 7 つまで 1 行に収まる（幅 26pt × 7 + 間隔）
 - アクセシビリティの許可の案内には、「許可したのにボタンが出ないときは起動し直してください」の 1 行と「Restart DisplayDeck」ボタンも置く
-- ウィンドウを移す行: 許可があり、パネルを開く直前に使っていたウィンドウが管理対象のとき、ディスプレイの一覧の下に「Move the（アプリ名）window to」と A・B・C… のボタンを出す。今入っているワークスペースが色付き。押すと、そのウィンドウだけが移る。ウィンドウのタイトルは出さない
 - 画面に別名を付けているときは、行の名前に別名を出す。macOS の名前は、名前に重ねたときの説明で見られる
 
 オン/オフの操作:
 
 - 各行の名前の右に、丸い電源ボタンを置く。オンの間はアクセントカラー、オフの間は灰色
 - オフにすると、行は名前と「Off」のバッジだけになる（解像度と明るさは出さない）。同じボタンでオンに戻す
-- 点いている最後の 1 台と、システム設定などでミラーリングにしている画面では、ボタンを無効にする。理由は、ボタンに重ねたときの説明で出す（The last display that is on can’t be turned off / Unavailable while mirroring）
+- 点いている最後の 1 台と、システム設定などでミラーリングにしている画面では、ボタンを押しても何も起きない。見た目は点いている色（アクセントカラー）のままにする（灰色にすると、オフの画面と見分けがつかないため）。理由は、ボタンに重ねたときの説明で出す
 - 切り替えに失敗したら「Couldn’t turn the display on or off」を出す
 - オン/オフを切り替えると画面の構成が変わるので、パネルはいったん閉じて開き直す（解像度の変更と同じ）
 
@@ -107,14 +106,12 @@ Night Shift の操作:
 ┌ DisplayDeck Settings ───────────────────┐
 │ Workspaces                              │
 │   Number of workspaces      [ 3    ▾ ]  │
-│   Bring the selected app’s window       │
-│   to the current display        ( ○)    │
+│   Open windows on the display           │
+│   with the pointer              ( ●)    │
+│   Applies to new windows, windows …     │  対象の説明（小さい字）
 │ Keyboard Shortcuts                      │
-│   Show a workspace                                      │
+│   Show the workspace on the display with the pointer    │
 │   [ ⌃Control + ⌥Option + 1–3 ▾]                         │  選択欄。Don’t use と 10 通りの組み合わせ
-│   Move the window to a workspace                        │
-│   [ ⌃Control + ⌥Option + ⇧Shift + 1–3 ▾]                │
-│   Press together with a number key: …   │
 │ Display Names                           │
 │   Built-in Retina Display  [         ]  │  入力欄。空のときは macOS の名前を薄く出す
 │   LG SMART UHD             [ Desk    ]  │

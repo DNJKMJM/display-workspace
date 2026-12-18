@@ -107,6 +107,59 @@
         }
       }
     },
+    "Applies to new windows, windows restored from the Dock, and apps selected with ⌘Tab or the Dock." : {
+      "comment" : "設定の項目の説明。対象になるウィンドウ",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいウィンドウ、Dock から戻したウィンドウ、⌘Tab や Dock で選んだアプリのウィンドウが対象です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 윈도우, Dock에서 복원한 윈도우, ⌘Tab 또는 Dock으로 선택한 앱의 윈도우에 적용됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于新窗口、从程序坞恢复的窗口，以及通过 ⌘Tab 或程序坞选择的 App 的窗口。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於新視窗、從 Dock 恢復的視窗，以及透過 ⌘Tab 或 Dock 選擇的 App 的視窗。"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica a las ventanas nuevas, a las ventanas restauradas desde el Dock y a las apps seleccionadas con ⌘Tab o el Dock."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’applique aux nouvelles fenêtres, aux fenêtres restaurées depuis le Dock et aux apps sélectionnées avec ⌘Tab ou le Dock."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt für neue Fenster, aus dem Dock wiederhergestellte Fenster und Apps, die mit ⌘Tab oder im Dock ausgewählt werden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale para janelas novas, janelas restauradas do Dock e apps selecionados com ⌘Tab ou pelo Dock."
+          }
+        }
+      }
+    },
     "Brightness" : {
       "comment" : "明るさのスライダーの読み上げ用",
       "localizations" : {
@@ -262,59 +315,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O brilho não está disponível neste Mac"
-          }
-        }
-      }
-    },
-    "Bring the selected app’s window to the current display" : {
-      "comment" : "設定の項目。⌘Tab や Dock でアプリを選んだときの動き",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだアプリのウィンドウを今の画面に持ってくる"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 앱의 윈도우를 현재 디스플레이로 가져오기"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将所选 App 的窗口移到当前显示器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將所選 App 的視窗移到目前的顯示器"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traer la ventana de la app seleccionada a la pantalla actual"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amener la fenêtre de l’app sélectionnée sur l’écran actuel"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster der ausgewählten App auf das aktuelle Display holen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trazer a janela do app selecionado para a tela atual"
           }
         }
       }
@@ -1489,112 +1489,6 @@
         }
       }
     },
-    "Move the %@ window to" : {
-      "comment" : "パネルの、ウィンドウを別のワークスペースへ移す行。%@ はアプリ名",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ のウィンドウを移す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 윈도우를 다음으로 이동"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将 %@ 的窗口移到"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將 %@ 的視窗移到"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover la ventana de %@ a"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer la fenêtre de %@ vers"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster von %@ bewegen nach"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover a janela do %@ para"
-          }
-        }
-      }
-    },
-    "Move the window to a workspace" : {
-      "comment" : "設定の項目。ショートカットで、使っているウィンドウを移す",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウィンドウをワークスペースへ移す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "윈도우를 작업 공간으로 이동"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将窗口移到工作区"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將視窗移到工作區"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover la ventana a un espacio de trabajo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer la fenêtre vers un espace de travail"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster in einen Arbeitsbereich bewegen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover a janela para um espaço de trabalho"
-          }
-        }
-      }
-    },
     "Night Shift" : {
       "comment" : "macOS の機能名。訳さない",
       "shouldTranslate" : false
@@ -1864,55 +1758,55 @@
         }
       }
     },
-    "Press together with a number key: 1 for A, 2 for B, and so on." : {
-      "comment" : "ショートカットの説明",
+    "Open windows on the display with the pointer" : {
+      "comment" : "設定の項目。これから開くウィンドウ・選んだウィンドウを、マウスがある画面に出す",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "数字キーと一緒に押します。1 が A、2 が B、のように対応します。"
+            "value" : "開くウィンドウを、ポインタのある画面に出す"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "숫자 키와 함께 누릅니다. 1은 A, 2는 B에 해당합니다."
+            "value" : "윈도우를 포인터가 있는 디스플레이에서 열기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与数字键一起按下：1 对应 A，2 对应 B，以此类推。"
+            "value" : "在指针所在的显示器上打开窗口"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與數字鍵一起按下：1 對應 A，2 對應 B，以此類推。"
+            "value" : "在指標所在的顯示器上打開視窗"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pulsa junto con una tecla numérica: 1 para A, 2 para B, etc."
+            "value" : "Abrir las ventanas en la pantalla donde está el puntero"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appuyez en même temps qu’une touche numérique : 1 pour A, 2 pour B, etc."
+            "value" : "Ouvrir les fenêtres sur l’écran où se trouve le pointeur"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zusammen mit einer Zifferntaste drücken: 1 für A, 2 für B usw."
+            "value" : "Fenster auf dem Display mit dem Zeiger öffnen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pressione junto com uma tecla numérica: 1 para A, 2 para B e assim por diante."
+            "value" : "Abrir as janelas na tela onde está o cursor"
           }
         }
       }
@@ -2129,55 +2023,55 @@
         }
       }
     },
-    "Show a workspace" : {
-      "comment" : "設定の項目。ショートカットで、マウスがある画面にワークスペースを出す",
+    "Show the workspace on the display with the pointer" : {
+      "comment" : "設定の項目。ショートカット（組み合わせ + 数字キー）で、その番号のワークスペースを、マウスがある画面に出す",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ワークスペースを出す"
+            "value" : "その番号のワークスペースを、ポインタのある画面に表示する"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "작업 공간 표시"
+            "value" : "해당 번호의 작업 공간을 포인터가 있는 디스플레이에 표시"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示工作区"
+            "value" : "在指针所在的显示器上显示对应编号的工作区"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示工作區"
+            "value" : "在指標所在的顯示器上顯示對應編號的工作區"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar un espacio de trabajo"
+            "value" : "Mostrar el espacio de trabajo con ese número en la pantalla donde está el puntero"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher un espace de travail"
+            "value" : "Afficher l’espace de travail portant ce numéro sur l’écran où se trouve le pointeur"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arbeitsbereich anzeigen"
+            "value" : "Arbeitsbereich mit dieser Nummer auf dem Display mit dem Zeiger anzeigen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar um espaço de trabalho"
+            "value" : "Mostrar o espaço de trabalho com esse número na tela onde está o cursor"
           }
         }
       }

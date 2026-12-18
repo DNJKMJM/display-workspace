@@ -9,10 +9,10 @@ struct WorkspaceLayoutTests {
         return layout
     }
 
-    @Test func namesAreLetters() {
-        #expect(WorkspaceLayout.name(of: 0) == "A")
-        #expect(WorkspaceLayout.name(of: 2) == "C")
-        #expect(WorkspaceLayout.name(of: 26) == "27")
+    @Test func namesMatchTheShortcutDigits() {
+        #expect(WorkspaceLayout.name(of: 0) == "1")
+        #expect(WorkspaceLayout.name(of: 2) == "3")
+        #expect(WorkspaceLayout.name(of: 6) == "7")
     }
 
     @Test func eachDisplayStartsWithItsOwnWorkspace() {
