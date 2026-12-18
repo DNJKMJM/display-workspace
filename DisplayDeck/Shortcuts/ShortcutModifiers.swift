@@ -36,6 +36,17 @@ nonisolated struct ShortcutModifiers: OptionSet, Hashable, Sendable {
         return text
     }
 
+    /// 選択欄に出す名前。記号とキーの名前を並べる（例: "⌃Control + ⌥Option"）。
+    /// キーの名前は、キーボードの刻印と同じ英語のままにする（訳さない）。
+    var displayName: String {
+        var names: [String] = []
+        if contains(.control) { names.append("⌃Control") }
+        if contains(.option) { names.append("⌥Option") }
+        if contains(.shift) { names.append("⇧Shift") }
+        if contains(.command) { names.append("⌘Command") }
+        return names.joined(separator: " + ")
+    }
+
     /// 保存してあった値から組み合わせを作る。
     /// - Parameter stored: nil は保存なし（初期値を使う）。0 は「使わない」。
     /// - Returns: 使わないなら nil。選べない値は初期値に直す。

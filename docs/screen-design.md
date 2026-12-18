@@ -101,7 +101,7 @@ Night Shift の操作:
 
 ### 設定のウィンドウ
 
-幅 440pt。macOS 標準の、区画に分かれた設定の形（`Form` の grouped）。
+幅 520pt。macOS 標準の、区画に分かれた設定の形（`Form` の grouped）。
 
 ```
 ┌ DisplayDeck Settings ───────────────────┐
@@ -110,9 +110,9 @@ Night Shift の操作:
 │   Bring the selected app’s window       │
 │   to the current display        ( ○)    │
 │ Keyboard Shortcuts                      │
-│   Show a workspace          [ ⌃⌥ 1–3 ▾] │  選択欄。Don’t use と 10 通りの組み合わせ
-│   Move the window to a      [ ⌃⌥⇧ 1–3 ▾]│
-│   workspace                             │
+│   Show a workspace   [ ⌃Control + ⌥Option + 1–3 ▾]      │  選択欄。Don’t use と 10 通りの組み合わせ
+│   Move the window to a workspace                        │
+│          [ ⌃Control + ⌥Option + ⇧Shift + 1–3 ▾]         │
 │   Press together with a number key: …   │
 │ Display Names                           │
 │   Built-in Retina Display  [         ]  │  入力欄。空のときは macOS の名前を薄く出す
@@ -129,7 +129,7 @@ Night Shift の操作:
 - 言語の選択肢の名前は、その言語での呼び名で出す（訳さない）
 - ログイン時に起動の切り替えに失敗したら「Couldn’t change the login setting」を出す
 - 別名の欄は、つながっている画面の分だけ出す
-- ショートカットの選択肢は「記号 + 数字の範囲」（例: `⌃⌥ 1–3`。範囲はワークスペースの数に合わせる）。もう片方のショートカットが使っている組み合わせは出さない。登録を断られたら、欄の下に「This combination can’t be used」を出す
+- ショートカットの選択肢は「記号とキーの名前 + 数字の範囲」（例: `⌃Control + ⌥Option + 1–3`。範囲はワークスペースの数に合わせる。キーの名前はキーボードの刻印と同じ英語のままで、訳さない）。もう片方のショートカットが使っている組み合わせは出さない。登録を断られたら、欄の下に「This combination can’t be used」を出す
 
 ### パネル（今後の形。未実装）
 

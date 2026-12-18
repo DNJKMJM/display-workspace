@@ -69,7 +69,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
+        .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -99,7 +99,7 @@ struct SettingsView: View {
         )) {
             Text("Don’t use").tag(0)
             ForEach(ShortcutModifiers.choices.filter { $0 != other }, id: \.rawValue) { choice in
-                Text(verbatim: "\(choice.symbols) \(digits)").tag(choice.rawValue)
+                Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
             }
         }
         if failed {

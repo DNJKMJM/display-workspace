@@ -27,6 +27,12 @@ struct ShortcutModifiersTests {
         #expect(ShortcutModifiers([.command, .shift, .option, .control]).symbols == "⌃⌥⇧⌘")
     }
 
+    @Test func displayNameShowsSymbolAndKeyName() {
+        #expect(ShortcutModifiers.defaultShow.displayName == "⌃Control + ⌥Option")
+        #expect(ShortcutModifiers.defaultMove.displayName == "⌃Control + ⌥Option + ⇧Shift")
+        #expect(ShortcutModifiers([.shift, .command]).displayName == "⇧Shift + ⌘Command")
+    }
+
     @Test func storedValueIsValidated() {
         #expect(ShortcutModifiers.fromStored(nil, default: .defaultShow) == .defaultShow)   // 保存なし
         #expect(ShortcutModifiers.fromStored(0, default: .defaultShow) == nil)              // 使わない
