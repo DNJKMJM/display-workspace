@@ -1,6 +1,9 @@
 import SwiftUI
 
-/// 設定のウィンドウの中身。
+/// 設定の画面。パネルの中に、画面の一覧と入れ替えて出す。
+///
+/// 値を変えただけでは反映しない。「適用」で保存・反映する。適用する前に「戻る」を押した・
+/// パネルが閉じた場合は、変えた内容を捨てる（この画面が作り直されるので、何も残らない）。
 struct SettingsView: View {
     let settings: AppSettings
     let displayStore: DisplayStore
@@ -8,20 +11,88 @@ struct SettingsView: View {
     let shortcuts: ShortcutController
     /// 言語を変えたあとに、アプリを起動し直す。
     let relaunch: () -> Void
+    /// 画面の一覧に戻る。
+    let back: () -> Void
 
-    @State private var launchesAtLogin = LoginItem.isEnabled
+    /// 保存してある値。
+    @State private var saved: SettingsDraft
+    /// 編集している途中の値。
+    @State private var draft: SettingsDraft
     @State private var loginItemFailed = false
 
+    /// 設定を出している間のパネルの幅。
+    static let width: CGFloat = 520
+
+    init(
+        settings: AppSettings, displayStore: DisplayStore, workspaces: WorkspaceStore,
+        shortcuts: ShortcutController, relaunch: @escaping () -> Void, back: @escaping () -> Void
+    ) {
+        self.settings = settings
+        self.displayStore = displayStore
+        self.workspaces = workspaces
+        self.shortcuts = shortcuts
+        self.relaunch = relaunch
+        self.back = back
+        let current = Self.snapshot(of: settings)
+        _saved = State(initialValue: current)
+        _draft = State(initialValue: current)
+    }
+
+    private var isChanged: Bool { draft.differs(from: saved) }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            Divider()
+            form
+            Divider()
+            buttons
+        }
+        .frame(width: Self.width)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button(action: back) {
+                Label("Back", systemImage: "chevron.left")
+            }
+            .buttonStyle(.plain)
+            Spacer()
+            Text("Settings")
+                .font(.headline)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private var buttons: some View {
+        HStack {
+            Spacer()
+            Button("Revert") {
+                draft = saved
+            }
+            .disabled(!isChanged)
+            Button("Apply", action: apply)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!isChanged)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private var form: some View {
         Form {
             Section("Workspaces") {
-                Picker("Number of workspaces", selection: workspaceCount) {
+                Picker("Number of workspaces", selection: $draft.workspaceCount) {
                     ForEach(Array(SettingsRules.workspaceCountRange), id: \.self) { count in
                         Text(verbatim: "\(count)").tag(count)
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Toggle("Bring the app selected with ⌘Tab to the display with the pointer", isOn: movesOnCommandTab)
+                    Toggle(
+                        "Bring the app selected with ⌘Tab to the display with the pointer",
+                        isOn: $draft.movesOnCommandTab
+                    )
                     Text("New windows and apps selected from the Dock always appear on the display with the pointer.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -30,9 +101,7 @@ struct SettingsView: View {
             }
 
             Section {
-                shortcutPicker(
-                    "Show the workspace on the display with the pointer", selected: settings.showShortcut, failed: shortcuts.showFailed
-                ) { shortcuts.setShow($0) }
+                shortcutPicker
             } header: {
                 Text("Keyboard Shortcuts")
             }
@@ -46,13 +115,13 @@ struct SettingsView: View {
             }
 
             Section("General") {
-                Picker("Language", selection: language) {
+                Picker("Language", selection: $draft.languageCode) {
                     Text("System Default").tag("")
                     ForEach(SettingsRules.languages, id: \.code) { language in
                         Text(verbatim: language.name).tag(language.code)
                     }
                 }
-                Toggle("Launch at login", isOn: loginItem)
+                Toggle("Launch at login", isOn: $draft.launchesAtLogin)
                 if loginItemFailed {
                     Text("Couldn’t change the login setting")
                         .font(.caption)
@@ -67,37 +136,21 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
     }
 
     private static let version =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
 
-    private var workspaceCount: Binding<Int> {
-        Binding(
-            get: { settings.workspaceCount },
-            set: {
-                workspaces.setCount($0)
-                shortcuts.apply()
-            }
-        )
-    }
-
     /// 数字キーと一緒に押すキーの選択欄。
     @ViewBuilder
-    private func shortcutPicker(
-        _ title: LocalizedStringKey, selected: ShortcutModifiers?, failed: Bool,
-        set: @escaping (ShortcutModifiers?) -> Void
-    ) -> some View {
-        let digits = settings.workspaceCount > 1 ? "1–\(settings.workspaceCount)" : "1"
+    private var shortcutPicker: some View {
+        let title: LocalizedStringKey = "Show the workspace on the display with the pointer"
+        let digits = draft.workspaceCount > 1 ? "1–\(draft.workspaceCount)" : "1"
         // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-            Picker(title, selection: Binding(
-                get: { selected?.rawValue ?? 0 },
-                set: { set($0 == 0 ? nil : ShortcutModifiers(rawValue: $0)) }
-            )) {
+            Picker(title, selection: $draft.showShortcut) {
                 Text("Don’t use").tag(0)
                 ForEach(ShortcutModifiers.choices, id: \.rawValue) { choice in
                     Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
@@ -107,43 +160,67 @@ struct SettingsView: View {
             .fixedSize()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        if failed {
+        if shortcuts.showFailed {
             Text("This combination can’t be used")
                 .font(.caption)
                 .foregroundStyle(.red)
         }
     }
 
-    private var movesOnCommandTab: Binding<Bool> {
-        Binding(get: { settings.movesOnCommandTab }, set: { settings.setMovesOnCommandTab($0) })
-    }
-
     private func alias(for display: DisplayInfo) -> Binding<String> {
         Binding(
-            get: { settings.alias(for: display.stableKey) ?? "" },
-            set: { settings.setAlias($0, for: display.stableKey) }
+            get: { draft.aliases[display.stableKey] ?? "" },
+            set: { draft.aliases[display.stableKey] = $0 }
         )
     }
 
-    private var language: Binding<String> {
-        Binding(
-            get: { settings.languageCode ?? "" },
-            set: { code in
-                let code = code.isEmpty ? nil : code
-                guard code != settings.languageCode else { return }
-                settings.setLanguageCode(code)
-                relaunch()
-            }
+    private static func snapshot(of settings: AppSettings) -> SettingsDraft {
+        SettingsDraft(
+            workspaceCount: settings.workspaceCount,
+            movesOnCommandTab: settings.movesOnCommandTab,
+            showShortcut: settings.showShortcut?.rawValue ?? 0,
+            aliases: settings.displayAliases,
+            languageCode: settings.languageCode ?? "",
+            launchesAtLogin: LoginItem.isEnabled
         )
     }
 
-    private var loginItem: Binding<Bool> {
-        Binding(
-            get: { launchesAtLogin },
-            set: { enabled in
-                loginItemFailed = !LoginItem.setEnabled(enabled)
-                launchesAtLogin = LoginItem.isEnabled
-            }
-        )
+    /// 変えた項目だけを保存・反映する。
+    private func apply() {
+        let old = saved.normalized()
+        let new = draft.normalized()
+
+        if new.workspaceCount != old.workspaceCount {
+            workspaces.setCount(new.workspaceCount)
+        }
+        if new.showShortcut != old.showShortcut {
+            shortcuts.setShow(new.showShortcut == 0 ? nil : ShortcutModifiers(rawValue: new.showShortcut))
+        } else if new.workspaceCount != old.workspaceCount {
+            // 数字キーの範囲が変わるので、登録をやり直す。
+            shortcuts.apply()
+        }
+        if new.movesOnCommandTab != old.movesOnCommandTab {
+            settings.setMovesOnCommandTab(new.movesOnCommandTab)
+        }
+        for key in Set(old.aliases.keys).union(new.aliases.keys) where old.aliases[key] != new.aliases[key] {
+            settings.setAlias(new.aliases[key] ?? "", for: key)
+        }
+        if new.launchesAtLogin != old.launchesAtLogin {
+            loginItemFailed = !LoginItem.setEnabled(new.launchesAtLogin)
+        }
+
+        let languageChanged = new.languageCode != old.languageCode
+        if languageChanged {
+            settings.setLanguageCode(new.languageCode.isEmpty ? nil : new.languageCode)
+        }
+
+        // 実際に保存された値（断られた項目は元のまま）を読み直す。
+        let current = Self.snapshot(of: settings)
+        saved = current
+        draft = current
+
+        if languageChanged {
+            relaunch()
+        }
     }
 }

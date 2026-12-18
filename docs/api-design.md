@@ -30,8 +30,9 @@ DisplayDeck は HTTP の API を持たず、通信もしない。このファイ
 | `SettingsRules` | `Settings/` | 設定の値の決まり（ワークスペースの数の範囲・別名の整え方・選べる言語）。保存や macOS に触らない計算 |
 | `AppSettings` | `Settings/` | 設定を保持して保存する（`UserDefaults`） |
 | `LoginItem` | `Settings/` | ログイン時に起動の設定（`SMAppService`） |
-| `SettingsView` | `Settings/` | 設定のウィンドウの中身 |
-| `SettingsWindowController` | `App/` | 設定のウィンドウを開く |
+| `SettingsView` | `Settings/` | 設定の画面（パネルの中に出す）。編集中の値を持ち、「適用」で変えた項目だけを保存・反映する |
+| `SettingsDraft` | `Settings/` | 設定の画面で編集している途中の値。保存してある値から変わったかを判定する |
+| `PanelState` | `Panel/` | パネルが画面の一覧と設定のどちらを出しているか |
 | `ShortcutModifiers` | `Shortcuts/` | 数字キーと一緒に押すキーの組み合わせ（選べる組み合わせ・保存値の検査・2 つが同じにならないようにする）。macOS に触らない計算 |
 | `HotKeyCenter` | `Shortcuts/` | ショートカットを macOS に登録し、押されたら知らせる。Carbon に触るのはここだけ |
 | `ShortcutController` | `Shortcuts/` | 設定に合わせて登録をやり直し、押されたら `WorkspaceStore` を呼ぶ |
