@@ -54,7 +54,9 @@ final class WorkspaceStore {
     private static let tabKeyCode: UInt16 = 48
     /// Dock のアプリのアイコン・ゴミ箱が最後に押された時刻（前面に来たきっかけが Dock かを見分けるため）。
     @ObservationIgnored private var lastDockClick: Date?
-    /// Dock を押してからこの時間のうちにアプリが前面に来たら、Dock で選んだとみなす。
+    /// ⌘Tab が最後に押された・離された時刻（前面に来たきっかけが ⌘Tab かを見分けるため）。
+    @ObservationIgnored private var lastCommandTab: Date?
+    /// Dock を押して（⌘Tab を離して）からこの時間のうちにアプリが前面に来たら、それで選んだとみなす。
     private static let dockClickWindow: TimeInterval = 1.5
     /// アプリが前面に来てから、最小化したウィンドウを戻すかを決めるまで待つ時間
     /// （Dock のクリックなら、その間に macOS が自分で戻す）。
@@ -89,7 +91,15 @@ final class WorkspaceStore {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.activationCount += 1
-                if let pid { self.applicationDidActivate(pid: pid, fromDock: self.wasDockJustClicked) }
+                guard let pid else { return }
+                if self.wasDockJustClicked {
+                    self.applicationDidActivate(pid: pid, fromDock: true)
+                } else if self.wasCommandTabJustUsed {
+                    self.applicationDidActivate(pid: pid, fromDock: false)
+                } else if self.isTrusted {
+                    // ウィンドウやデスクトップのクリックなど。選んだわけではないので、何も動かさない。
+                    self.sync()
+                }
             }
         }
         watcher.onChange = { [weak self] created in
@@ -408,6 +418,7 @@ final class WorkspaceStore {
             guard event.keyCode == Self.tabKeyCode, event.modifierFlags.contains(.command) else { return }
             MainActor.assumeIsolated {
                 self?.isSwitchingApps = true
+                self?.lastCommandTab = Date()
             }
         }
         let flags = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
@@ -415,6 +426,7 @@ final class WorkspaceStore {
             MainActor.assumeIsolated {
                 guard let self, self.isSwitchingApps else { return }
                 self.isSwitchingApps = false
+                self.lastCommandTab = Date()
                 self.reselectFrontmostApplicationIfUnchanged(fromDock: false)
             }
         }
@@ -437,6 +449,11 @@ final class WorkspaceStore {
             guard front.bundleIdentifier == "com.apple.finder" else { return }
         }
         reselectFrontmostApplicationIfUnchanged(fromDock: true)
+    }
+
+    /// ⌘Tab でアプリを選んでいる最中か、選んだ直後か。
+    private var wasCommandTabJustUsed: Bool {
+        isSwitchingApps || (lastCommandTab.map { Date().timeIntervalSince($0) < Self.dockClickWindow } ?? false)
     }
 
     /// Dock のアイコンが押された直後か。
