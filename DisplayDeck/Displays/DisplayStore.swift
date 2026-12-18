@@ -49,6 +49,9 @@ final class DisplayStore {
     /// パネルを開いている間、明るさを読み直す間隔。キーボードの明るさキーや自動調整での変化を拾う。
     private static let brightnessPollInterval: Duration = .seconds(1)
 
+    /// 構成を読み直すたびに呼ぶ（ワークスペースが、画面の増減やオン/オフに合わせるのに使う）。
+    @ObservationIgnored var onChange: (() -> Void)?
+
     @ObservationIgnored private var observer: NSObjectProtocol?
     @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
 
@@ -81,6 +84,7 @@ final class DisplayStore {
         refreshBrightness()
         probeDDCIfNeeded()
         reconcilePower()
+        onChange?()
     }
 
     // MARK: - オン/オフ

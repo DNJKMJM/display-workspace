@@ -4,18 +4,27 @@ DisplayDeck はデータベースを持たない。このファイルには、�
 
 ## テーブル構成
 
-### ステップ 1 時点
+### 保存する設定
 
-保存するデータは無い。ディスプレイの一覧は、起動時と構成変更時に毎回 macOS から取り直す。
+保存先は `UserDefaults`（`~/Library/Preferences/io.github.displaydeck.app.plist`）。
 
-### 今後の予定（未実装。実装するステップで確定させる）
+| キー | 型 | 内容 | 初期値 |
+|---|---|---|---|
+| `workspaceCount` | Int | ワークスペースの数（1〜7。範囲外の値は読むときに収める） | 3 |
+| `bringsActivatedWindow` | Bool | 前面に来たアプリのウィンドウが別の画面に見えているとき、マウスがある画面へ持ってくる | false |
+| `displayAliases` | [String: String] | 画面の別名（30 文字まで）。キーは画面を見分ける値 | 空 |
+| `lastWorkspaces` | [String: Int] | 画面ごとの、最後に出していたワークスペース（0 始まりの番号）。キーは画面を見分ける値 | 空 |
+| `languageCode` | String | 選んだ表示言語（`ja`・`zh-Hans` など）。無ければシステムに合わせる | なし |
+| `AppleLanguages` | [String] | macOS がアプリの表示言語を決めるのに読むキー。`languageCode` と一緒に書く・消す | なし |
 
-保存先は `UserDefaults`（`~/Library/Preferences/io.github.displaydeck.app.plist`）を想定する。
+- 画面を見分ける値は「メーカー番号-機種番号-製造番号」（例: `7789-30660-0`）。接続のたびに変わる ID は使わない
+- 「ログイン時に起動」は macOS が持つ（`SMAppService`）。DisplayDeck は保存しない
+
+### 今後の予定（未実装）
 
 | キー（案） | 型 | 内容 | 入れるステップ |
 |---|---|---|---|
-| `workspaceCount` | Int | ワークスペースの数（初期値 3） | 3 |
-| `displayAliases` | [String: String] | 画面の別名。キーはディスプレイを見分ける値（ベンダー・モデル・シリアルから作る。接続のたびに変わる ID は使わない） | 2 以降 |
+| ショートカットの組み合わせ | Int × 2 | 「出す」用と「移す」用の、一緒に押すキー | 3（キーボードショートカット） |
 | `presets` | Data（JSON） | プリセット | リリース後 |
 
 ### 持たないデータ

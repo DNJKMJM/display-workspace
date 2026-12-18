@@ -140,6 +140,13 @@
 				en,
 				Base,
 				ja,
+				ko,
+				"zh-Hans",
+				"zh-Hant",
+				es,
+				fr,
+				de,
+				"pt-BR",
 			);
 			mainGroup = DD0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
