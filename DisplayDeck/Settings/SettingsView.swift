@@ -21,8 +21,8 @@ struct SettingsView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Toggle("Open windows on the display with the pointer", isOn: opensOnMouseDisplay)
-                    Text("Applies to new windows, windows restored from the Dock, and apps selected with ⌘Tab or the Dock.")
+                    Toggle("Bring the app selected with ⌘Tab to the display with the pointer", isOn: movesOnCommandTab)
+                    Text("New windows and apps selected from the Dock always appear on the display with the pointer.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -114,8 +114,8 @@ struct SettingsView: View {
         }
     }
 
-    private var opensOnMouseDisplay: Binding<Bool> {
-        Binding(get: { settings.opensOnMouseDisplay }, set: { settings.setOpensOnMouseDisplay($0) })
+    private var movesOnCommandTab: Binding<Bool> {
+        Binding(get: { settings.movesOnCommandTab }, set: { settings.setMovesOnCommandTab($0) })
     }
 
     private func alias(for display: DisplayInfo) -> Binding<String> {

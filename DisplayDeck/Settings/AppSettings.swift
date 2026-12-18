@@ -10,7 +10,7 @@ final class AppSettings {
         static let lastWorkspaces = "lastWorkspaces"
         static let languageCode = "languageCode"
         static let showShortcut = "showShortcutModifiers"
-        static let opensOnMouseDisplay = "opensOnMouseDisplay"
+        static let movesOnCommandTab = "movesOnCommandTab"
         /// macOS が、アプリの表示言語を決めるのに読むキー。
         static let appleLanguages = "AppleLanguages"
     }
@@ -28,7 +28,7 @@ final class AppSettings {
     private(set) var showShortcut: ShortcutModifiers?
     /// 開くウィンドウ（新しいウィンドウ・⌘Tab や Dock で選んだアプリのウィンドウ）が別の画面に出たとき、
     /// マウスがある画面へ移す。
-    private(set) var opensOnMouseDisplay: Bool
+    private(set) var movesOnCommandTab: Bool
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -41,7 +41,7 @@ final class AppSettings {
         languageCode = SettingsRules.validLanguageCode(defaults.string(forKey: Key.languageCode))
         showShortcut = .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow)
         // 保存が無ければオン（初期値）。
-        opensOnMouseDisplay = defaults.object(forKey: Key.opensOnMouseDisplay) as? Bool ?? true
+        movesOnCommandTab = defaults.object(forKey: Key.movesOnCommandTab) as? Bool ?? true
     }
 
     func setShowShortcut(_ modifiers: ShortcutModifiers?) {
@@ -49,9 +49,9 @@ final class AppSettings {
         defaults.set(modifiers?.rawValue ?? 0, forKey: Key.showShortcut)
     }
 
-    func setOpensOnMouseDisplay(_ value: Bool) {
-        opensOnMouseDisplay = value
-        defaults.set(value, forKey: Key.opensOnMouseDisplay)
+    func setMovesOnCommandTab(_ value: Bool) {
+        movesOnCommandTab = value
+        defaults.set(value, forKey: Key.movesOnCommandTab)
     }
 
     func setWorkspaceCount(_ value: Int) {

@@ -47,13 +47,13 @@ struct ShortcutModifiersTests {
 
         let settings = AppSettings(defaults: defaults)
         #expect(settings.showShortcut == .defaultShow)
-        #expect(settings.opensOnMouseDisplay)                  // 初期値はオン
+        #expect(settings.movesOnCommandTab)                  // 初期値はオン
         settings.setShowShortcut([.control, .command])
-        settings.setOpensOnMouseDisplay(false)
+        settings.setMovesOnCommandTab(false)
 
         let reloaded = AppSettings(defaults: defaults)
         #expect(reloaded.showShortcut == [.control, .command])
-        #expect(!reloaded.opensOnMouseDisplay)
+        #expect(!reloaded.movesOnCommandTab)
         reloaded.setShowShortcut(nil)
         #expect(AppSettings(defaults: defaults).showShortcut == nil)
     }
