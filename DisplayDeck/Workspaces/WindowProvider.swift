@@ -141,9 +141,9 @@ extension WindowProvider {
     /// アプリごとに、アクセシビリティの通知（`AXObserver`）を受ける。アクセシビリティの許可が要る。
     final class Watcher {
         /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
-        /// 引数は、開いた・戻ったウィンドウ（起動したばかりのアプリなら、そのアプリのウィンドウすべて）と、
-        /// 最小化から戻ったのかどうか。
-        var onChange: (([WindowRef], _ restored: Bool) -> Void)?
+        /// 引数は新しく開いたウィンドウ（起動したばかりのアプリなら、そのアプリのウィンドウすべて）。
+        /// 最小化から戻っただけなら空。
+        var onChange: (([WindowRef]) -> Void)?
 
         private var observers: [pid_t: AXObserver] = [:]
         private var tokens: [NSObjectProtocol] = []
@@ -185,7 +185,7 @@ extension WindowProvider {
                       NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
                 else { return }
                 self.watch(pid: pid)
-                self.onChange?(WindowProvider.windows(pid: pid), false)
+                self.onChange?(WindowProvider.windows(pid: pid))
             }
         }
 
@@ -195,16 +195,16 @@ extension WindowProvider {
             let callback: AXObserverCallback = { _, element, notification, refcon in
                 guard let refcon else { return }
                 let address = Int(bitPattern: refcon)
-                let restored = notification as String == kAXWindowDeminiaturizedNotification
                 var created: [WindowRef] = []
                 var pid: pid_t = 0
-                if AXUIElementGetPid(element, &pid) == .success {
+                if notification as String == kAXWindowCreatedNotification,
+                   AXUIElementGetPid(element, &pid) == .success {
                     created = [WindowRef(element: element, pid: pid)]
                 }
                 // 通知は、メインスレッドの実行ループに載せているので、メインスレッドで届く。
                 MainActor.assumeIsolated {
                     guard let pointer = UnsafeRawPointer(bitPattern: address) else { return }
-                    Unmanaged<Watcher>.fromOpaque(pointer).takeUnretainedValue().onChange?(created, restored)
+                    Unmanaged<Watcher>.fromOpaque(pointer).takeUnretainedValue().onChange?(created)
                 }
             }
             guard AXObserverCreate(pid, callback, &created) == .success, let observer = created else { return }

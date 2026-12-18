@@ -26,8 +26,8 @@ final class AppSettings {
 
     /// 「ワークスペースを出す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
     private(set) var showShortcut: ShortcutModifiers?
-    /// 開いたウィンドウ（新しいウィンドウ・最小化から戻したウィンドウ・⌘Tab や Dock で選んだアプリの
-    /// ウィンドウ）が別の画面に出たとき、マウスがある画面へ移す。
+    /// 開くウィンドウ（新しいウィンドウ・⌘Tab や Dock で選んだアプリのウィンドウ）が別の画面に出たとき、
+    /// マウスがある画面へ移す。
     private(set) var opensOnMouseDisplay: Bool
 
     @ObservationIgnored private let defaults: UserDefaults

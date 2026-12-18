@@ -106,9 +106,9 @@ Night Shift の操作:
 ┌ DisplayDeck Settings ───────────────────┐
 │ Workspaces                              │
 │   Number of workspaces      [ 3    ▾ ]  │
-│   Show opened windows on the display    │
+│   Open windows on the display           │
 │   with the pointer              ( ●)    │
-│   Applies to new windows, windows …     │  対象の説明（小さい字）
+│   Applies to new windows and to apps …  │  対象の説明（小さい字）
 │ Keyboard Shortcuts                      │
 │   Show the workspace on the display with the pointer    │
 │   [ ⌃Control + ⌥Option + 1–3 ▾]                         │  選択欄。Don’t use と 10 通りの組み合わせ

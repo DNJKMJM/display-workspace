@@ -107,55 +107,55 @@
         }
       }
     },
-    "Applies to new windows, windows restored from the Dock, and apps selected with ⌘Tab or the Dock." : {
+    "Applies to new windows and to apps selected with ⌘Tab or the Dock." : {
       "comment" : "設定の項目の説明。対象になるウィンドウ",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しいウィンドウ、Dock から戻したウィンドウ、⌘Tab や Dock で選んだアプリのウィンドウが対象です。"
+            "value" : "新しいウィンドウと、⌘Tab や Dock で選んだアプリのウィンドウが対象です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "새 윈도우, Dock에서 복원한 윈도우, ⌘Tab 또는 Dock으로 선택한 앱의 윈도우에 적용됩니다."
+            "value" : "새 윈도우와 ⌘Tab 또는 Dock으로 선택한 앱의 윈도우에 적용됩니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "适用于新窗口、从程序坞恢复的窗口，以及通过 ⌘Tab 或程序坞选择的 App 的窗口。"
+            "value" : "适用于新窗口，以及通过 ⌘Tab 或程序坞选择的 App 的窗口。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "適用於新視窗、從 Dock 恢復的視窗，以及透過 ⌘Tab 或 Dock 選擇的 App 的視窗。"
+            "value" : "適用於新視窗，以及透過 ⌘Tab 或 Dock 選擇的 App 的視窗。"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se aplica a las ventanas nuevas, a las ventanas restauradas desde el Dock y a las apps seleccionadas con ⌘Tab o el Dock."
+            "value" : "Se aplica a las ventanas nuevas y a las apps seleccionadas con ⌘Tab o el Dock."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S’applique aux nouvelles fenêtres, aux fenêtres restaurées depuis le Dock et aux apps sélectionnées avec ⌘Tab ou le Dock."
+            "value" : "S’applique aux nouvelles fenêtres et aux apps sélectionnées avec ⌘Tab ou le Dock."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gilt für neue Fenster, aus dem Dock wiederhergestellte Fenster und Apps, die mit ⌘Tab oder im Dock ausgewählt werden."
+            "value" : "Gilt für neue Fenster und für Apps, die mit ⌘Tab oder im Dock ausgewählt werden."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vale para janelas novas, janelas restauradas do Dock e apps selecionados com ⌘Tab ou pelo Dock."
+            "value" : "Vale para janelas novas e para apps selecionados com ⌘Tab ou pelo Dock."
           }
         }
       }
@@ -1758,6 +1758,59 @@
         }
       }
     },
+    "Open windows on the display with the pointer" : {
+      "comment" : "設定の項目。これから開くウィンドウ・選んだウィンドウを、マウスがある画面に出す",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開くウィンドウを、ポインタのある画面に出す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우를 포인터가 있는 디스플레이에서 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在指针所在的显示器上打开窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在指標所在的顯示器上打開視窗"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir las ventanas en la pantalla donde está el puntero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les fenêtres sur l’écran où se trouve le pointeur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster auf dem Display mit dem Zeiger öffnen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir as janelas na tela onde está o cursor"
+          }
+        }
+      }
+    },
     "Quit DisplayDeck" : {
       "comment" : "終了ボタン",
       "localizations" : {
@@ -1966,59 +2019,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajustes…"
-          }
-        }
-      }
-    },
-    "Show opened windows on the display with the pointer" : {
-      "comment" : "設定の項目。開いたウィンドウが別の画面に出たら、マウスがある画面へ移す",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開いたウィンドウを、ポインタのある画面に出す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "열린 윈도우를 포인터가 있는 디스플레이에 표시"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在指针所在的显示器上显示打开的窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在指標所在的顯示器上顯示打開的視窗"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar las ventanas abiertas en la pantalla donde está el puntero"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les fenêtres ouvertes sur l’écran où se trouve le pointeur"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geöffnete Fenster auf dem Display mit dem Zeiger anzeigen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar as janelas abertas na tela onde está o cursor"
           }
         }
       }

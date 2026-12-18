@@ -70,8 +70,8 @@ final class WorkspaceStore {
                 if let pid { self?.applicationDidActivate(pid: pid) }
             }
         }
-        watcher.onChange = { [weak self] created, restored in
-            self?.windowsDidChange(created: created, restored: restored)
+        watcher.onChange = { [weak self] created in
+            self?.windowsDidChange(created: created)
         }
         refreshTrust()
     }
@@ -309,12 +309,9 @@ final class WorkspaceStore {
 
     /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
     /// 少し待ってから調べ直し、そのウィンドウを登録する（画面の外に開いていたら、画面内へ戻す）。
-    /// - Parameters:
-    ///   - created: 新しく開いた・最小化から戻ったウィンドウ。
-    ///   - restored: 最小化から戻った。位置は最小化の前と同じに決まっているので、待たずにすぐ移す
-    ///     （Dock から出てくる動きの途中で移して、出てから飛ぶ時間を短くする）。うまく移せなかった分は、
-    ///     あとの調べ直しのときに移す。
-    private func windowsDidChange(created: [WindowRef], restored: Bool) {
+    /// - Parameter created: 新しく開いたウィンドウ。最小化から戻ったものは入らない（Dock から出てくる
+    ///   動きは最小化の前の場所へ向かうので、別の画面へ移すと、出てから飛んで見える。元の画面に戻す）。
+    private func windowsDidChange(created: [WindowRef]) {
         if settings.opensOnMouseDisplay, !created.isEmpty {
             let all = screens()
             let underMouse = WindowProvider.mouseLocation()
@@ -323,14 +320,6 @@ final class WorkspaceStore {
             if let underMouse {
                 for window in created {
                     pendingNewWindows[window] = underMouse
-                    if restored, let target = all.first(where: { $0.id == underMouse }),
-                       let frame = WindowProvider.frame(of: window),
-                       let index = WindowPlacement.index(ofDisplayContaining: frame, in: all.map(\.bounds)),
-                       all[index].id != underMouse {
-                        WindowProvider.setFrame(
-                            WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
-                        )
-                    }
                 }
             }
         }
@@ -343,8 +332,7 @@ final class WorkspaceStore {
         }
     }
 
-    /// 開いた・最小化から戻ったばかりのウィンドウが、そのときマウスがあった画面と違う画面に出ていたら、
-    /// その画面へ移す。
+    /// 開いたばかりのウィンドウが、そのときマウスがあった画面と違う画面に出ていたら、その画面へ移す。
     private func placeNewWindows() {
         let pending = pendingNewWindows
         pendingNewWindows = [:]
