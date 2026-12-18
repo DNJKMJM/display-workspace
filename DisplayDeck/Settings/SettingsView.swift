@@ -31,13 +31,10 @@ struct SettingsView: View {
 
             Section {
                 shortcutPicker(
-                    "Show a workspace", selected: settings.showShortcut, failed: shortcuts.showFailed
+                    "Show the workspace on the display with the pointer", selected: settings.showShortcut, failed: shortcuts.showFailed
                 ) { shortcuts.setShow($0) }
             } header: {
                 Text("Keyboard Shortcuts")
-            } footer: {
-                Text("Press together with a number key: 1 for A, 2 for B, and so on.")
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section("Display Names") {

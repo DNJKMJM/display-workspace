@@ -1758,59 +1758,6 @@
         }
       }
     },
-    "Press together with a number key: 1 for A, 2 for B, and so on." : {
-      "comment" : "ショートカットの説明",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数字キーと一緒に押します。1 が A、2 が B、のように対応します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "숫자 키와 함께 누릅니다. 1은 A, 2는 B에 해당합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "与数字键一起按下：1 对应 A，2 对应 B，以此类推。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "與數字鍵一起按下：1 對應 A，2 對應 B，以此類推。"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulsa junto con una tecla numérica: 1 para A, 2 para B, etc."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appuyez en même temps qu’une touche numérique : 1 pour A, 2 pour B, etc."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zusammen mit einer Zifferntaste drücken: 1 für A, 2 für B usw."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pressione junto com uma tecla numérica: 1 para A, 2 para B e assim por diante."
-          }
-        }
-      }
-    },
     "Quit DisplayDeck" : {
       "comment" : "終了ボタン",
       "localizations" : {
@@ -2023,59 +1970,6 @@
         }
       }
     },
-    "Show a workspace" : {
-      "comment" : "設定の項目。ショートカットで、マウスがある画面にワークスペースを出す",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ワークスペースを出す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "작업 공간 표시"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示工作区"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示工作區"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar un espacio de trabajo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher un espace de travail"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arbeitsbereich anzeigen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar um espaço de trabalho"
-          }
-        }
-      }
-    },
     "Show opened windows on the display with the pointer" : {
       "comment" : "設定の項目。開いたウィンドウが別の画面に出たら、マウスがある画面へ移す",
       "localizations" : {
@@ -2125,6 +2019,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar as janelas abertas na tela onde está o cursor"
+          }
+        }
+      }
+    },
+    "Show the workspace on the display with the pointer" : {
+      "comment" : "設定の項目。ショートカット（組み合わせ + 数字キー）で、その番号のワークスペースを、マウスがある画面に出す",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その番号のワークスペースを、ポインタのある画面に表示する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해당 번호의 작업 공간을 포인터가 있는 디스플레이에 표시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在指针所在的显示器上显示对应编号的工作区"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在指標所在的顯示器上顯示對應編號的工作區"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el espacio de trabajo con ese número en la pantalla donde está el puntero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher l’espace de travail portant ce numéro sur l’écran où se trouve le pointeur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsbereich mit dieser Nummer auf dem Display mit dem Zeiger anzeigen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar o espaço de trabalho com esse número na tela onde está o cursor"
           }
         }
       }

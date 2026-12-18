@@ -33,7 +33,7 @@ flowchart LR
 ├──────────────────────────────────────┤
 │ 💻  Built-in Retina Display          │  アイコン（内蔵=ノート型 / 外付け=モニター型）と名前
 │     [Built-in] [Main]                │  内蔵 / 外付け、メイン、ミラーリング中 のラベル
-│     [A] [B] [C]                      │  ワークスペース（今出ているものが色付き。許可があるときだけ）
+│     [1] [2] [3]                      │  ワークスペース（今出ているものが色付き。許可があるときだけ）
 │     3024 × 1964 px · Looks like      │  実ピクセル・見かけの大きさ・リフレッシュレート
 │     1512 × 982 · 120 Hz              │
 │     [ 3024×1964(Default)        ▾ ]  │  倍率の選択欄
@@ -76,7 +76,7 @@ flowchart LR
 
 ワークスペースの操作:
 
-- 各画面の行に、ワークスペースのボタン（A・B・C…）を 1 行で並べる。その画面に今出ているものをアクセントカラーにする
+- 各画面の行に、ワークスペースのボタン（1・2・3…）を 1 行で並べる。その画面に今出ているものをアクセントカラーにする
 - 押すと、そのワークスペースをその画面に出す。別の画面に出ているものを押すと、2 つの画面の中身が入れ替わる
 - オフの画面・ミラーリング中の画面・ワークスペースが割り当たっていない画面には、ボタンを出さない
 - アクセシビリティの許可が無い間は、ボタンを出さず、ディスプレイの一覧の下に案内（見出し「Workspaces」・説明・「Open Accessibility Settings」ボタン）を出す。ボタンを押すと、システム設定のアクセシビリティの画面が開く。許可が出ると、1 秒ほどで案内が消えてボタンが出る
@@ -110,9 +110,8 @@ Night Shift の操作:
 │   with the pointer              ( ●)    │
 │   Applies to new windows, windows …     │  対象の説明（小さい字）
 │ Keyboard Shortcuts                      │
-│   Show a workspace                                      │
+│   Show the workspace on the display with the pointer    │
 │   [ ⌃Control + ⌥Option + 1–3 ▾]                         │  選択欄。Don’t use と 10 通りの組み合わせ
-│   Press together with a number key: …   │
 │ Display Names                           │
 │   Built-in Retina Display  [         ]  │  入力欄。空のときは macOS の名前を薄く出す
 │   LG SMART UHD             [ Desk    ]  │

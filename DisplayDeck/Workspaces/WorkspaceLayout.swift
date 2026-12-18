@@ -43,10 +43,9 @@ nonisolated struct WorkspaceLayout: Equatable, Sendable {
         remembered[display] = workspace
     }
 
-    /// 表示名。0 → A、1 → B…
+    /// 表示名。0 → 1、1 → 2…（ショートカットの数字キーと同じ番号）
     static func name(of workspace: Int) -> String {
-        guard (0..<26).contains(workspace) else { return String(workspace + 1) }
-        return String(Character(UnicodeScalar(UInt8(65 + workspace))))
+        String(workspace + 1)
     }
 
     /// そのワークスペースを出している画面。しまわれていれば nil。

@@ -70,8 +70,8 @@ final class WorkspaceStore {
                 if let pid { self?.applicationDidActivate(pid: pid) }
             }
         }
-        watcher.onChange = { [weak self] created in
-            self?.windowsDidChange(created: created)
+        watcher.onChange = { [weak self] created, restored in
+            self?.windowsDidChange(created: created, restored: restored)
         }
         refreshTrust()
     }
@@ -309,8 +309,12 @@ final class WorkspaceStore {
 
     /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
     /// 少し待ってから調べ直し、そのウィンドウを登録する（画面の外に開いていたら、画面内へ戻す）。
-    /// - Parameter created: 新しく開いた・最小化から戻ったウィンドウ。
-    private func windowsDidChange(created: [WindowRef]) {
+    /// - Parameters:
+    ///   - created: 新しく開いた・最小化から戻ったウィンドウ。
+    ///   - restored: 最小化から戻った。位置は最小化の前と同じに決まっているので、待たずにすぐ移す
+    ///     （Dock から出てくる動きの途中で移して、出てから飛ぶ時間を短くする）。うまく移せなかった分は、
+    ///     あとの調べ直しのときに移す。
+    private func windowsDidChange(created: [WindowRef], restored: Bool) {
         if settings.opensOnMouseDisplay, !created.isEmpty {
             let all = screens()
             let underMouse = WindowProvider.mouseLocation()
@@ -319,6 +323,14 @@ final class WorkspaceStore {
             if let underMouse {
                 for window in created {
                     pendingNewWindows[window] = underMouse
+                    if restored, let target = all.first(where: { $0.id == underMouse }),
+                       let frame = WindowProvider.frame(of: window),
+                       let index = WindowPlacement.index(ofDisplayContaining: frame, in: all.map(\.bounds)),
+                       all[index].id != underMouse {
+                        WindowProvider.setFrame(
+                            WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
+                        )
+                    }
                 }
             }
         }
