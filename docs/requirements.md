@@ -262,9 +262,10 @@ display-deck/
 │   ├── Shortcuts/             キーボードショートカット
 │   ├── Panel/                 パネルの SwiftUI ビュー
 │   ├── PrivateAPI/            非公開 API の呼び出し（ここ以外から直接呼ばない）
-│   ├── Assets.xcassets
+│   ├── Assets.xcassets        アプリのアイコン（`scripts/make-icon.swift` が書き出す）
 │   └── Localizable.xcstrings  英語（基本）と 8 言語の訳
 ├── DisplayDeckTests/          単体テスト
+├── scripts/                   開発用のスクリプト（アプリのアイコンの画像を作る）
 ├── docs/                      設計ドキュメント（6 ファイル）
 ├── CLAUDE.md
 ├── README.md
