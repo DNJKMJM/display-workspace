@@ -266,6 +266,7 @@ display-workspace/
 │   └── Localizable.xcstrings  英語（基本）と 8 言語の訳
 ├── DisplayWorkspaceTests/          単体テスト
 ├── scripts/                   開発用のスクリプト（アプリのアイコンの画像を作る）
+├── .github/workflows/         GitHub Actions（`ci.yml` = ビルド・テスト・秘密の検知、`release.yml` = タグから配布物を作る）
 ├── docs/                      設計ドキュメント（6 ファイル）
 │   └── images/                README に載せる画像（アイコン・スクリーンショット）
 ├── CLAUDE.md
@@ -273,6 +274,18 @@ display-workspace/
 ├── README.ja.md               日本語
 └── LICENSE
 ```
+
+## 自動で確かめること・配布物の作り方
+
+| 仕組み | いつ動くか | 何をするか | 落ちたとき |
+|---|---|---|---|
+| `ci.yml` の build / test | develop 宛の PR・develop に入ったとき | Xcode 26.2 でビルドし、単体テストを実行する | マージしない。原因を直す |
+| `ci.yml` の secret scan | 同じ | 履歴全体に鍵やトークンが混ざっていないかを調べる（gitleaks） | マージしない。誤検知なら `.gitleaksignore` に足す |
+| `release.yml` | `v1.0.0` の形のタグを push したとき | タグとアプリのバージョンが合っているかを確かめ、テスト → Release ビルド → `DisplayWorkspace.zip` を作り、GitHub Releases に下書きとして置く | 下書きは作られない。直してタグを付け直す |
+
+- Releases の公開のボタンは人が押す（自動では公開しない）
+- 配布物の署名は簡易な署名（開発者証明書を使わない）。公証は受けない
+- 入れていないもの: AI レビュー（PR を出すのが開発者 1 人で、レビューは開発の中で行うため。外部からの PR が増えたら入れる）・コスト通知（費用が 0 円で、見張るものが無いため）・docs の同期の確認・リリース PR の自動作成（最低限から始めるため）
 
 ## 技術スタック
 
