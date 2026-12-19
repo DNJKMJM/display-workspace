@@ -267,8 +267,10 @@ display-workspace/
 ├── DisplayWorkspaceTests/          単体テスト
 ├── scripts/                   開発用のスクリプト（アプリのアイコンの画像を作る）
 ├── docs/                      設計ドキュメント（6 ファイル）
+│   └── images/                README に載せる画像（アイコン・スクリーンショット）
 ├── CLAUDE.md
-├── README.md
+├── README.md                  英語
+├── README.ja.md               日本語
 └── LICENSE
 ```
 
