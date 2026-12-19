@@ -1,0 +1,60 @@
+import Foundation
+import Testing
+@testable import DisplayWorkspace
+
+struct ShortcutModifiersTests {
+    @Test func choicesNeedTwoKeysIncludingControlOrCommand() {
+        let choices = ShortcutModifiers.choices
+        #expect(choices.count == 10)
+        #expect(Set(choices).count == choices.count)
+        for choice in choices {
+            #expect(choice.count >= 2)
+            #expect(choice.contains(.control) || choice.contains(.command))
+        }
+        // Option と Shift だけの組み合わせは macOS が登録を断るので、選ばせない。
+        #expect(!choices.contains([.option, .shift]))
+    }
+
+    @Test func defaultIsSelectable() {
+        #expect(ShortcutModifiers.choices.contains(.defaultShow))
+    }
+
+    @Test func symbolsFollowTheMenuOrder() {
+        #expect(ShortcutModifiers.defaultShow.symbols == "⌃⌥")
+        #expect(ShortcutModifiers([.control, .option, .shift]).symbols == "⌃⌥⇧")
+        #expect(ShortcutModifiers([.command, .shift, .option, .control]).symbols == "⌃⌥⇧⌘")
+    }
+
+    @Test func displayNameShowsSymbolAndKeyName() {
+        #expect(ShortcutModifiers.defaultShow.displayName == "⌃Control + ⌥Option")
+        #expect(ShortcutModifiers([.control, .option, .shift]).displayName == "⌃Control + ⌥Option + ⇧Shift")
+        #expect(ShortcutModifiers([.shift, .command]).displayName == "⇧Shift + ⌘Command")
+    }
+
+    @Test func storedValueIsValidated() {
+        #expect(ShortcutModifiers.fromStored(nil, default: .defaultShow) == .defaultShow)   // 保存なし
+        #expect(ShortcutModifiers.fromStored(0, default: .defaultShow) == nil)              // 使わない
+        #expect(ShortcutModifiers.fromStored(9, default: .defaultShow) == [.control, .command])
+        #expect(ShortcutModifiers.fromStored(4, default: .defaultShow) == .defaultShow)     // Shift だけ
+        #expect(ShortcutModifiers.fromStored(6, default: .defaultShow) == .defaultShow)     // Option + Shift
+        #expect(ShortcutModifiers.fromStored(99, default: .defaultShow) == .defaultShow)
+    }
+
+    @MainActor @Test func settingsKeepTheShortcutAndTheNewWindowSwitch() {
+        let name = "DisplayWorkspaceTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.showShortcut == .defaultShow)
+        #expect(settings.movesOnCommandTab)                  // 初期値はオン
+        settings.setShowShortcut([.control, .command])
+        settings.setMovesOnCommandTab(false)
+
+        let reloaded = AppSettings(defaults: defaults)
+        #expect(reloaded.showShortcut == [.control, .command])
+        #expect(!reloaded.movesOnCommandTab)
+        reloaded.setShowShortcut(nil)
+        #expect(AppSettings(defaults: defaults).showShortcut == nil)
+    }
+}
