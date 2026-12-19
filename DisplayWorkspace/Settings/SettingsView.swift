@@ -116,10 +116,11 @@ struct SettingsView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Toggle(
-                        "Bring the app selected with ⌘Tab to the display with the pointer",
-                        isOn: draftBinding.movesOnCommandTab
-                    )
+                    // 訳が長い言語でも切れないように、ラベルを折り返す。
+                    Toggle(isOn: draftBinding.movesOnCommandTab) {
+                        Text("Bring the app selected with ⌘Tab to the display with the pointer")
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Text("New windows and apps selected from the Dock always appear on the display with the pointer.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -153,6 +154,7 @@ struct SettingsView: View {
                     Text("Couldn’t change the login setting")
                         .font(.caption)
                         .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -176,6 +178,7 @@ struct SettingsView: View {
         // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
+                .fixedSize(horizontal: false, vertical: true)
             Picker(title, selection: draftBinding.showShortcut) {
                 Text("Don’t use").tag(0)
                 ForEach(ShortcutModifiers.choices, id: \.rawValue) { choice in
@@ -190,6 +193,7 @@ struct SettingsView: View {
             Text("This combination can’t be used")
                 .font(.caption)
                 .foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
