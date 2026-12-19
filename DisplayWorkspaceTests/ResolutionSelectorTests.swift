@@ -1,5 +1,5 @@
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct ResolutionSelectorTests {
     private func mode(

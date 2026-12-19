@@ -1,4 +1,4 @@
-# DisplayDeck
+# DisplayWorkspace
 
 A menu bar app for macOS that lets you control what each connected display shows, from a single panel.
 
@@ -20,11 +20,11 @@ A menu bar app for macOS that lets you control what each connected display shows
 - [x] Keyboard shortcuts: Control + Option + 1–7 shows a workspace on the display under the pointer (the modifier keys can be changed in Settings)
 - [ ] Presets — planned
 
-DisplayDeck does not tile your windows, does not require disabling SIP, and does not depend on other tools.
+DisplayWorkspace does not tile your windows, does not require disabling SIP, and does not depend on other tools.
 
-### What input DisplayDeck watches
+### What input DisplayWorkspace watches
 
-To open windows on the display with the pointer, DisplayDeck watches only the two things below. Nothing is recorded, stored, or sent (DisplayDeck never connects to the network).
+To open windows on the display with the pointer, DisplayWorkspace watches only the two things below. Nothing is recorded, stored, or sent (DisplayWorkspace never connects to the network).
 
 - Mouse button presses (to decide where a window restored from the Dock appears)
 - The ⌘ and Tab keys (to know that an app was chosen with ⌘Tab). No other key is read
@@ -37,7 +37,7 @@ English, 日本語, 한국어, 简体中文, 繁體中文, Español, Français, 
 
 - External brightness (DDC/CI) has not been verified on real hardware yet: the development machine has no monitor that answers DDC/CI. Displays that do not answer are shown as unsupported.
 - Turning a display off is not a real disconnect. On monitors without DDC/CI the backlight stays on (the image is black). Windows gathered on the remaining display do not move back when you turn the display on again. A monitor put into standby may need its own power button to wake up.
-- Workspaces hide windows by moving them just outside the screen. If DisplayDeck is force-quit, those windows stay there until you start DisplayDeck again (it brings them back on launch).
+- Workspaces hide windows by moving them just outside the screen. If DisplayWorkspace is force-quit, those windows stay there until you start DisplayWorkspace again (it brings them back on launch).
 - With two or more external displays, external brightness is disabled for all of them (the app cannot yet tell which DDC channel belongs to which display).
 - Full-screen and minimized windows are left alone. They join the workspace of the display they appear on once you leave full screen or restore them from the Dock.
 - Tested only on macOS 26. macOS 14 and 15 build but are untested.
@@ -53,21 +53,21 @@ English, 日本語, 한국어, 简体中文, 繁體中文, Español, Français, 
 Open the project in Xcode and press Run:
 
 ```bash
-open DisplayDeck.xcodeproj
+open DisplayWorkspace.xcodeproj
 ```
 
 Or build from the command line:
 
 ```bash
-xcodebuild -project DisplayDeck.xcodeproj -scheme DisplayDeck -configuration Release -derivedDataPath build build
+xcodebuild -project DisplayWorkspace.xcodeproj -scheme DisplayWorkspace -configuration Release -derivedDataPath build build
 ```
 
-The app is created at `build/Build/Products/Release/DisplayDeck.app`.
+The app is created at `build/Build/Products/Release/DisplayWorkspace.app`.
 
 Run the tests:
 
 ```bash
-xcodebuild -project DisplayDeck.xcodeproj -scheme DisplayDeck -derivedDataPath build test
+xcodebuild -project DisplayWorkspace.xcodeproj -scheme DisplayWorkspace -derivedDataPath build test
 ```
 
 ## License
@@ -103,9 +103,9 @@ Mac につないだ複数のディスプレイの表示を、メニューバー�
 
 ウィンドウを自動で並べる機能（タイル表示）はありません。SIP をオフにする必要はなく、ほかのツールにも依存しません。
 
-### DisplayDeck が見ている入力
+### DisplayWorkspace が見ている入力
 
-開く・選ぶウィンドウをマウスがある画面に出すために、次の 2 つだけを見ています。どちらも記録・保存・送信はしません（DisplayDeck はネットワークに接続しません）。
+開く・選ぶウィンドウをマウスがある画面に出すために、次の 2 つだけを見ています。どちらも記録・保存・送信はしません（DisplayWorkspace はネットワークに接続しません）。
 
 - マウスのボタンが押されたこと（Dock から戻すウィンドウの出る先を決めるため）
 - ⌘ キーと Tab キー（⌘Tab でアプリを選んだことを知るため）。ほかのキーは読みません
@@ -118,7 +118,7 @@ English・日本語・한국어・简体中文・繁體中文・Español・Fran�
 
 - 外付けの明るさ（DDC/CI）は、実機での動作をまだ確かめられていません（開発機に DDC/CI に応答するモニターが無いため）。応答しないモニターは「変更できない」と表示されます。
 - 画面のオフは、本当の切断ではありません。DDC/CI に対応していないモニターは、バックライトが点いたまま（映像が黒）になります。点いている画面に集まったウィンドウは、オンに戻しても元の画面へは自動で戻りません。スタンバイにしたモニターは、本体のボタンでないと戻らないことがあります。
-- ワークスペースは、ウィンドウを画面のすぐ外へ動かして「しまい」ます。DisplayDeck を強制終了すると、しまったウィンドウは画面の外に残ります。DisplayDeck を起動し直すと、画面内に戻ります。
+- ワークスペースは、ウィンドウを画面のすぐ外へ動かして「しまい」ます。DisplayWorkspace を強制終了すると、しまったウィンドウは画面の外に残ります。DisplayWorkspace を起動し直すと、画面内に戻ります。
 - 外付けが 2 台以上のときは、外付けの明るさはすべて無効になります（どの DDC の出口がどのモニターかを、まだ見分けられないため）。
 - 全画面表示のウィンドウと最小化したウィンドウには触りません。全画面を解除したとき・Dock から戻したときに、出てきた画面のワークスペースに入ります。
 - 動作を確かめたのは macOS 26 だけです。macOS 14・15 はビルド対象ですが未確認です。
@@ -134,16 +134,16 @@ English・日本語・한국어・简体中文・繁體中文・Español・Fran�
 Xcode で開いて実行します。
 
 ```bash
-open DisplayDeck.xcodeproj
+open DisplayWorkspace.xcodeproj
 ```
 
 コマンドラインでビルドする場合:
 
 ```bash
-xcodebuild -project DisplayDeck.xcodeproj -scheme DisplayDeck -configuration Release -derivedDataPath build build
+xcodebuild -project DisplayWorkspace.xcodeproj -scheme DisplayWorkspace -configuration Release -derivedDataPath build build
 ```
 
-アプリは `build/Build/Products/Release/DisplayDeck.app` にできます。
+アプリは `build/Build/Products/Release/DisplayWorkspace.app` にできます。
 
 ### ライセンス
 

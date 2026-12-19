@@ -1,6 +1,6 @@
 import CoreGraphics
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct WindowPlacementTests {
     // 内蔵（左）と、その右に並んだ外付け。外付けは内蔵より上に飛び出している。

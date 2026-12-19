@@ -1,6 +1,6 @@
 import ServiceManagement
 
-/// Mac にログインしたときに DisplayDeck を自動で起動する設定。
+/// Mac にログインしたときに DisplayWorkspace を自動で起動する設定。
 enum LoginItem {
     static var isEnabled: Bool {
         SMAppService.mainApp.status == .enabled

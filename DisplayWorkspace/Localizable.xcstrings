@@ -952,10 +952,6 @@
         }
       }
     },
-    "DisplayDeck" : {
-      "comment" : "アプリ名（メニューバーのアイコンの読み上げ用）",
-      "shouldTranslate" : false
-    },
     "Displays" : {
       "comment" : "パネルの見出し",
       "localizations" : {
@@ -1008,6 +1004,10 @@
           }
         }
       }
+    },
+    "DisplayWorkspace" : {
+      "comment" : "アプリ名（メニューバーのアイコンの読み上げ用）",
+      "shouldTranslate" : false
     },
     "Don’t use" : {
       "comment" : "ショートカットの選択肢",
@@ -1168,55 +1168,55 @@
         }
       }
     },
-    "If the buttons don’t appear after allowing, restart DisplayDeck." : {
+    "If the buttons don’t appear after allowing, restart DisplayWorkspace." : {
       "comment" : "アクセシビリティの許可の案内",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可したのにボタンが出ないときは、DisplayDeck を起動し直してください。"
+            "value" : "許可したのにボタンが出ないときは、DisplayWorkspace を起動し直してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "허용한 후에도 버튼이 나타나지 않으면 DisplayDeck을 다시 시작하십시오."
+            "value" : "허용한 후에도 버튼이 나타나지 않으면 DisplayWorkspace을 다시 시작하십시오."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果允许后仍未出现按钮，请重新启动 DisplayDeck。"
+            "value" : "如果允许后仍未出现按钮，请重新启动 DisplayWorkspace。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果允許後仍未出現按鈕，請重新啟動 DisplayDeck。"
+            "value" : "如果允許後仍未出現按鈕，請重新啟動 DisplayWorkspace。"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si los botones no aparecen después de permitirlo, reinicia DisplayDeck."
+            "value" : "Si los botones no aparecen después de permitirlo, reinicia DisplayWorkspace."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si les boutons n’apparaissent pas après l’autorisation, redémarrez DisplayDeck."
+            "value" : "Si les boutons n’apparaissent pas après l’autorisation, redémarrez DisplayWorkspace."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn die Tasten nach dem Erlauben nicht erscheinen, starte DisplayDeck neu."
+            "value" : "Wenn die Tasten nach dem Erlauben nicht erscheinen, starte DisplayWorkspace neu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se os botões não aparecerem depois de permitir, reinicie o DisplayDeck."
+            "value" : "Se os botões não aparecerem depois de permitir, reinicie o DisplayWorkspace."
           }
         }
       }
@@ -1860,55 +1860,55 @@
         }
       }
     },
-    "Quit DisplayDeck" : {
+    "Quit DisplayWorkspace" : {
       "comment" : "終了ボタン",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DisplayDeck を終了"
+            "value" : "DisplayWorkspace を終了"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DisplayDeck 종료"
+            "value" : "DisplayWorkspace 종료"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出 DisplayDeck"
+            "value" : "退出 DisplayWorkspace"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束 DisplayDeck"
+            "value" : "結束 DisplayWorkspace"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salir de DisplayDeck"
+            "value" : "Salir de DisplayWorkspace"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitter DisplayDeck"
+            "value" : "Quitter DisplayWorkspace"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DisplayDeck beenden"
+            "value" : "DisplayWorkspace beenden"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encerrar DisplayDeck"
+            "value" : "Encerrar DisplayWorkspace"
           }
         }
       }
@@ -1966,55 +1966,55 @@
         }
       }
     },
-    "Restart DisplayDeck" : {
+    "Restart DisplayWorkspace" : {
       "comment" : "アクセシビリティの許可の案内のボタン",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DisplayDeck を起動し直す"
+            "value" : "DisplayWorkspace を起動し直す"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DisplayDeck 다시 시작"
+            "value" : "DisplayWorkspace 다시 시작"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新启动 DisplayDeck"
+            "value" : "重新启动 DisplayWorkspace"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新啟動 DisplayDeck"
+            "value" : "重新啟動 DisplayWorkspace"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reiniciar DisplayDeck"
+            "value" : "Reiniciar DisplayWorkspace"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redémarrer DisplayDeck"
+            "value" : "Redémarrer DisplayWorkspace"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DisplayDeck neu starten"
+            "value" : "DisplayWorkspace neu starten"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reiniciar o DisplayDeck"
+            "value" : "Reiniciar o DisplayWorkspace"
           }
         }
       }
@@ -2335,55 +2335,55 @@
         }
       }
     },
-    "To move windows between workspaces, allow DisplayDeck in Accessibility settings." : {
+    "To move windows between workspaces, allow DisplayWorkspace in Accessibility settings." : {
       "comment" : "アクセシビリティの許可の案内",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ワークスペースでウィンドウを出し入れするには、システム設定のアクセシビリティで DisplayDeck を許可してください。"
+            "value" : "ワークスペースでウィンドウを出し入れするには、システム設定のアクセシビリティで DisplayWorkspace を許可してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "작업 공간 간에 윈도우를 옮기려면 시스템 설정의 손쉬운 사용에서 DisplayDeck을 허용하십시오."
+            "value" : "작업 공간 간에 윈도우를 옮기려면 시스템 설정의 손쉬운 사용에서 DisplayWorkspace을 허용하십시오."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要在工作区之间移动窗口，请在系统设置的“辅助功能”中允许 DisplayDeck。"
+            "value" : "要在工作区之间移动窗口，请在系统设置的“辅助功能”中允许 DisplayWorkspace。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "若要在工作區之間移動視窗，請在系統設定的「輔助使用」中允許 DisplayDeck。"
+            "value" : "若要在工作區之間移動視窗，請在系統設定的「輔助使用」中允許 DisplayWorkspace。"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para mover ventanas entre espacios de trabajo, permite DisplayDeck en los ajustes de Accesibilidad."
+            "value" : "Para mover ventanas entre espacios de trabajo, permite DisplayWorkspace en los ajustes de Accesibilidad."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour déplacer des fenêtres entre les espaces de travail, autorisez DisplayDeck dans les réglages d’accessibilité."
+            "value" : "Pour déplacer des fenêtres entre les espaces de travail, autorisez DisplayWorkspace dans les réglages d’accessibilité."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um Fenster zwischen Arbeitsbereichen zu bewegen, erlaube DisplayDeck in den Einstellungen für Bedienungshilfen."
+            "value" : "Um Fenster zwischen Arbeitsbereichen zu bewegen, erlaube DisplayWorkspace in den Einstellungen für Bedienungshilfen."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para mover janelas entre espaços de trabalho, permita o DisplayDeck nos ajustes de Acessibilidade."
+            "value" : "Para mover janelas entre espaços de trabalho, permita o DisplayWorkspace nos ajustes de Acessibilidade."
           }
         }
       }

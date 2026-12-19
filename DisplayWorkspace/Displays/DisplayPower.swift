@@ -47,7 +47,7 @@ nonisolated enum DisplayPower {
         return lit.first
     }
 
-    /// DisplayDeck のオフとは別に（システム設定などで）組まれたミラーリングに入っているか。
+    /// DisplayWorkspace のオフとは別に（システム設定などで）組まれたミラーリングに入っているか。
     /// - Parameter masters: ミラーになっている画面と、その相手。
     static func isInOtherMirror(
         _ id: CGDirectDisplayID,

@@ -1,6 +1,6 @@
 import CoreGraphics
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct WorkspaceLayoutTests {
     private func layout(displays: [CGDirectDisplayID], count: Int = 3) -> WorkspaceLayout {

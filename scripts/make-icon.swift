@@ -1,6 +1,6 @@
 // アプリのアイコン（AppIcon）の画像を作る。絵を変えたいときは、ここを直して実行し直す。
 //   swift scripts/make-icon.swift
-// DisplayDeck/Assets.xcassets/AppIcon.appiconset/ に各サイズの PNG を書き出す。
+// DisplayWorkspace/Assets.xcassets/AppIcon.appiconset/ に各サイズの PNG を書き出す。
 import AppKit
 
 let S: CGFloat = 1024
@@ -53,7 +53,7 @@ let a = render { c in
     fill(c, rr(525, 690, 320, 26, 13), col(0xFFFFFF))
 }
 
-let dir = "DisplayDeck/Assets.xcassets/AppIcon.appiconset/"
+let dir = "DisplayWorkspace/Assets.xcassets/AppIcon.appiconset/"
 for size in [16, 32, 64, 128, 256, 512, 1024] {
     let c = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     c.interpolationQuality = .high

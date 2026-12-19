@@ -1,5 +1,5 @@
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct BrightnessTests {
     @Test func clampedKeepsValuesInRange() {

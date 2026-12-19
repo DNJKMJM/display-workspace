@@ -1,5 +1,5 @@
 import Testing
-@testable import DisplayDeck
+@testable import DisplayWorkspace
 
 struct DDCPacketTests {
     @Test func readRequestMatchesTheStandard() {
