@@ -204,10 +204,12 @@ private struct NightShiftSection: View {
                 Text("Night Shift isn’t available on this Mac")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if nightShift.didFail {
                 Text("Couldn’t change Night Shift")
                     .font(.caption2)
                     .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .disabled(!nightShift.isSupported)
@@ -294,6 +296,7 @@ struct DisplayRow: View {
                     Text("Couldn’t turn the display on or off")
                         .font(.caption2)
                         .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -347,10 +350,12 @@ private struct ResolutionControl: View {
                 Text("Unavailable while mirroring")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if store.failedDisplayIDs.contains(display.id) {
                 Text("Couldn’t change the resolution")
                     .font(.caption2)
                     .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -455,6 +460,7 @@ private struct BrightnessControl: View {
                 Text("Couldn’t change the brightness")
                     .font(.caption2)
                     .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
