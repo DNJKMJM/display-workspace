@@ -152,6 +152,12 @@ enum DisplayProvider {
         return CGCompleteDisplayConfiguration(config, .permanently) == .success
     }
 
+    /// その画面の、AppKit の座標（左下が原点）での範囲。自分のウィンドウを置く場所を決めるのに使う。
+    static func appKitFrame(of id: CGDirectDisplayID) -> CGRect? {
+        let key = NSDeviceDescriptionKey("NSScreenNumber")
+        return NSScreen.screens.first { ($0.deviceDescription[key] as? NSNumber)?.uint32Value == id }?.frame
+    }
+
     /// ディスプレイ ID からモニター名への対応。ミラーリングで隠れている画面は NSScreen に出ないので入らない。
     private static func screenNames() -> [CGDirectDisplayID: String] {
         var names: [CGDirectDisplayID: String] = [:]
