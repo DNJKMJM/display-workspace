@@ -158,7 +158,7 @@ enum WindowProvider {
     static func dockItem(at point: CGPoint) -> DockItem? {
         var element: AXUIElement?
         guard AXUIElementCopyElementAtPosition(
-            AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &element
+            systemWide, Float(point.x), Float(point.y), &element
         ) == .success, let element, let subrole: String = value(of: element, kAXSubroleAttribute)
         else { return nil }
         switch subrole {
@@ -184,7 +184,7 @@ enum WindowProvider {
     static func dockMenuItem(at point: CGPoint) -> DockMenuItem? {
         var found: AXUIElement?
         guard AXUIElementCopyElementAtPosition(
-            AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &found
+            systemWide, Float(point.x), Float(point.y), &found
         ) == .success, let element = found,
               let role: String = value(of: element, kAXRoleAttribute), role == kAXMenuItemRole as String,
               let title: String = value(of: element, kAXTitleAttribute), !title.isEmpty
@@ -233,6 +233,24 @@ enum WindowProvider {
         return element
     }
 
+    /// システム全体を指す要素（マウスの位置にあるものを調べるのに使う）。
+    ///
+    /// この要素に待ち時間の上限を設定すると、このアプリのアクセシビリティの呼び出しすべての既定になる
+    /// （ウィンドウの要素を読む・動かすときにも効く）。
+    private static let systemWide: AXUIElement = {
+        let element = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(element, messagingTimeout)
+        return element
+    }()
+
+    /// アプリが、アクセシビリティの問い合わせに応答しているか。
+    /// 固まっている・起動の途中で、時間内に返事が無ければ false。
+    static func isResponding(pid: pid_t) -> Bool {
+        var raw: CFTypeRef?
+        let error = AXUIElementCopyAttributeValue(applicationElement(pid: pid), kAXRoleAttribute as CFString, &raw)
+        return error != .cannotComplete
+    }
+
     private static func value<T>(of element: AXUIElement, _ attribute: String) -> T? {
         var raw: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &raw) == .success else { return nil }
@@ -278,6 +296,8 @@ extension WindowProvider {
         private var tokens: [NSObjectProtocol] = []
         /// アプリが起動してから、通知を受け始めるまで待つ時間（起動の直後は受け付けないアプリがある）。
         private static let launchDelay: Duration = .seconds(1)
+        /// 通知を受け始めるのを試す回数の上限（起動に時間がかかるアプリは、最初の何回かを断る）。
+        private static let watchAttempts = 5
         private static let notifications = [
             kAXWindowCreatedNotification, kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification,
         ]
@@ -305,23 +325,34 @@ extension WindowProvider {
                 }
             })
             for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
-                watch(pid: app.processIdentifier)
+                // 応答が無くて受け始められなかったアプリは、起動したばかりのアプリと同じようにやり直す。
+                if !watch(pid: app.processIdentifier) {
+                    applicationDidLaunch(pid: app.processIdentifier)
+                }
             }
         }
 
         private func applicationDidLaunch(pid: pid_t) {
             Task { [weak self] in
-                try? await Task.sleep(for: Self.launchDelay)
-                guard let self,
-                      NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
-                else { return }
-                self.watch(pid: pid)
-                self.onChange?(WindowProvider.windows(pid: pid))
+                for attempt in 1...Self.watchAttempts {
+                    try? await Task.sleep(for: Self.launchDelay)
+                    guard let self, let app = NSRunningApplication(processIdentifier: pid),
+                          !app.isTerminated, app.activationPolicy == .regular
+                    else { return }
+                    // 受け始められなかったら、少し待ってやり直す。最後の回は、受けられなくても知らせる。
+                    if self.watch(pid: pid) || attempt == Self.watchAttempts {
+                        self.onChange?(WindowProvider.windows(pid: pid))
+                        return
+                    }
+                }
             }
         }
 
-        private func watch(pid: pid_t) {
-            guard observers[pid] == nil, pid != ProcessInfo.processInfo.processIdentifier else { return }
+        /// そのアプリの通知を受け始める。受けられる状態になったら（すでに受けているときも）true。
+        @discardableResult
+        private func watch(pid: pid_t) -> Bool {
+            guard pid != ProcessInfo.processInfo.processIdentifier else { return true }
+            guard observers[pid] == nil else { return true }
             var created: AXObserver?
             let callback: AXObserverCallback = { _, element, notification, refcon in
                 guard let refcon else { return }
@@ -345,14 +376,17 @@ extension WindowProvider {
                     watcher.onChange?(created)
                 }
             }
-            guard AXObserverCreate(pid, callback, &created) == .success, let observer = created else { return }
+            guard AXObserverCreate(pid, callback, &created) == .success, let observer = created else { return false }
             let app = WindowProvider.applicationElement(pid: pid)
             let refcon = Unmanaged.passUnretained(self).toOpaque()
             for name in Self.notifications {
-                AXObserverAddNotification(observer, app, name as CFString, refcon)
+                let error = AXObserverAddNotification(observer, app, name as CFString, refcon)
+                // 1 つでも登録できなければ、受け始めていない扱いにして、あとでやり直す。
+                guard error == .success || error == .notificationAlreadyRegistered else { return false }
             }
             CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
             observers[pid] = observer
+            return true
         }
 
         private func unwatch(pid: pid_t) {

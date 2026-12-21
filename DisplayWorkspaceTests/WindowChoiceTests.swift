@@ -46,4 +46,37 @@ struct WindowChoiceTests {
         // ウィンドウを選ぶ項目ではなかった（「オプション」など）: 何も動かさない。
         #expect(!WindowChoice.shouldBringAfterDockMenu(wasFrontmost: true, focusChanged: false, titleMatches: false))
     }
+
+    private func action(
+        _ keyCode: UInt16, _ characters: String? = nil, shift: Bool = false, modifier: Bool = false,
+        selection: Int = 0, count: Int = 3
+    ) -> WindowChoice.KeyAction {
+        WindowChoice.keyAction(
+            keyCode: keyCode, characters: characters, shift: shift, hasShortcutModifier: modifier,
+            selection: selection, count: count
+        )
+    }
+
+    @Test func keysMoveChooseAndCloseTheList() {
+        #expect(action(WindowChoice.KeyCode.down) == .select(1))
+        #expect(action(WindowChoice.KeyCode.up) == .select(2))
+        #expect(action(WindowChoice.KeyCode.tab, selection: 2) == .select(0))
+        #expect(action(WindowChoice.KeyCode.tab, shift: true) == .select(2))
+        #expect(action(WindowChoice.KeyCode.returnKey, selection: 1) == .choose(1))
+        #expect(action(WindowChoice.KeyCode.enter, selection: 2) == .choose(2))
+        #expect(action(WindowChoice.KeyCode.escape) == .close)
+        // 数字キーは、その行があるときだけ選ぶ。
+        #expect(action(19, "2") == .choose(1))
+        #expect(action(21, "4") == .ignore)
+        // 関係のないキーは、何もしない。
+        #expect(action(0, "a") == .ignore)
+    }
+
+    @Test func keysWithCommandOrControlCloseTheListWithoutChoosing() {
+        // ⌘W・⌘Q・⌃1 など。数字や Return でも、選ばずに閉じる。
+        #expect(action(13, "w", modifier: true) == .close)
+        #expect(action(18, "1", modifier: true) == .close)
+        #expect(action(WindowChoice.KeyCode.returnKey, modifier: true, selection: 1) == .close)
+        #expect(action(WindowChoice.KeyCode.tab, modifier: true) == .close)
+    }
 }
