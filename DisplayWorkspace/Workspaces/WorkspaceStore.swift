@@ -68,6 +68,8 @@ final class WorkspaceStore {
     private static let dockMenuDelays: [Duration] = [.milliseconds(200), .milliseconds(300), .milliseconds(400)]
     /// ⌘ を押したまま Tab が押された（アプリの切り替えの一覧が出ている）。
     @ObservationIgnored private var isSwitchingApps = false
+    /// ⌘ を押している間に、選んだアプリが前面に来たのを処理した（⌘ を離したときに、もう一度扱わない）。
+    @ObservationIgnored private var didHandleSwitchWhileHolding = false
     /// アプリが前面に来た回数（選び直しのとき、切り替えが起きたかを見分けるため）。
     @ObservationIgnored private var activationCount = 0
     /// アプリを選ぶ操作のあと、前面のアプリが変わらなかったと判断するまで待つ時間。
@@ -113,9 +115,17 @@ final class WorkspaceStore {
                 guard let self else { return }
                 self.activationCount += 1
                 guard let pid else { return }
+                // 「直後」は、最初に前面に来たアプリ 1 つで使い切る（続けて別のアプリのウィンドウを
+                // クリックしたときに、それまで Dock・⌘Tab で選んだものとして扱わないように）。
                 if self.wasDockJustClicked {
+                    self.lastDockClick = nil
                     self.applicationDidActivate(pid: pid, fromDock: true)
                 } else if self.wasCommandTabJustUsed {
+                    if self.isSwitchingApps {
+                        self.didHandleSwitchWhileHolding = true
+                    } else {
+                        self.lastCommandTab = nil
+                    }
                     self.applicationDidActivate(pid: pid, fromDock: false)
                 } else if self.isTrusted {
                     // ウィンドウやデスクトップのクリックなど。選んだわけではないので、何も動かさない。
@@ -320,6 +330,19 @@ final class WorkspaceStore {
                 latest[window] = Tracked(workspace: visible)
             }
         }
+        // アプリが固まっていて読めなかっただけのウィンドウは、記録を残す（消すと、しまってあるウィンドウが
+        // 次に読めたときに「画面の外に取り残されている」とみなされ、メインの画面に出てしまう）。
+        var responding: [pid_t: Bool] = [:]
+        for (window, tracked) in windows where latest[window] == nil {
+            let pid = window.pid
+            if responding[pid] == nil {
+                let isRunning = NSRunningApplication(processIdentifier: pid).map { !$0.isTerminated } ?? false
+                responding[pid] = !isRunning || WindowProvider.isResponding(pid: pid)
+            }
+            if responding[pid] == false {
+                latest[window] = tracked
+            }
+        }
         windows = latest
     }
 
@@ -446,6 +469,7 @@ final class WorkspaceStore {
             guard event.keyCode == Self.tabKeyCode, event.modifierFlags.contains(.command) else { return }
             MainActor.assumeIsolated {
                 self?.isSwitchingApps = true
+                self?.didHandleSwitchWhileHolding = false
                 self?.lastCommandTab = Date()
             }
         }
@@ -454,6 +478,12 @@ final class WorkspaceStore {
             MainActor.assumeIsolated {
                 guard let self, self.isSwitchingApps else { return }
                 self.isSwitchingApps = false
+                // ⌘ を押している間に、選んだアプリをもう扱っていれば、ここで終わり。
+                guard !self.didHandleSwitchWhileHolding else {
+                    self.didHandleSwitchWhileHolding = false
+                    self.lastCommandTab = nil
+                    return
+                }
                 self.lastCommandTab = Date()
                 self.reselectFrontmostApplicationIfUnchanged(fromDock: false)
             }
@@ -644,6 +674,12 @@ final class WorkspaceStore {
             guard !Task.isCancelled, let self, self.activationCount == count,
                   let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
             else { return }
+            // 選び直しとして扱ったので、「直後」を使い切る。
+            if fromDock {
+                self.lastDockClick = nil
+            } else {
+                self.lastCommandTab = nil
+            }
             self.applicationDidActivate(pid: pid, fromDock: fromDock)
         }
     }

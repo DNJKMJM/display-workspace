@@ -36,15 +36,6 @@ final class WindowPickerController: NSObject, NSWindowDelegate {
     private var keyMonitor: Any?
     private var completion: ((Int?) -> Void)?
 
-    private enum KeyCode {
-        static let returnKey: UInt16 = 36
-        static let enter: UInt16 = 76
-        static let escape: UInt16 = 53
-        static let tab: UInt16 = 48
-        static let down: UInt16 = 125
-        static let up: UInt16 = 126
-    }
-
     /// 一覧を出す。
     /// - Parameters:
     ///   - screenFrame: 出す画面の範囲（AppKit の座標）。その中央に出す。
@@ -90,34 +81,35 @@ final class WindowPickerController: NSObject, NSWindowDelegate {
             let keyCode = event.keyCode
             let characters = event.charactersIgnoringModifiers
             let shift = event.modifierFlags.contains(.shift)
+            let hasShortcutModifier = !event.modifierFlags.isDisjoint(with: [.command, .control])
             let handled = MainActor.assumeIsolated {
-                self?.handleKey(keyCode: keyCode, characters: characters, shift: shift) ?? false
+                self?.handleKey(
+                    keyCode: keyCode, characters: characters, shift: shift,
+                    hasShortcutModifier: hasShortcutModifier
+                ) ?? false
             }
             return handled ? nil : event
         }
     }
 
     /// 一覧が出ている間のキー。扱ったら true。
-    private func handleKey(keyCode: UInt16, characters: String?, shift: Bool) -> Bool {
+    private func handleKey(keyCode: UInt16, characters: String?, shift: Bool, hasShortcutModifier: Bool) -> Bool {
         guard panel?.isKeyWindow == true else { return false }
-        let count = state.items.count
-        switch keyCode {
-        case KeyCode.escape:
+        let action = WindowChoice.keyAction(
+            keyCode: keyCode, characters: characters, shift: shift, hasShortcutModifier: hasShortcutModifier,
+            selection: state.selection, count: state.items.count
+        )
+        switch action {
+        case .close:
             finish(nil)
-        case KeyCode.returnKey, KeyCode.enter:
-            finish(state.selection)
-        case KeyCode.down:
-            state.selection = WindowChoice.moved(state.selection, by: 1, count: count)
-        case KeyCode.up:
-            state.selection = WindowChoice.moved(state.selection, by: -1, count: count)
-        case KeyCode.tab:
-            state.selection = WindowChoice.moved(state.selection, by: shift ? -1 : 1, count: count)
-        default:
-            guard let digit = characters.flatMap({ Int($0) }),
-                  let index = WindowChoice.index(forDigit: digit, count: count)
-            else { return true }
+        case .choose(let index):
             finish(index)
+        case .select(let index):
+            state.selection = index
+        case .ignore:
+            break
         }
+        // 一覧が出ている間のキーは、このアプリのほかの場所（メニューのショートカットなど）へ流さない。
         return true
     }
 
