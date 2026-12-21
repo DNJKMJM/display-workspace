@@ -17,6 +17,10 @@
   <img src="docs/images/settings.png" width="400" alt="設定: ワークスペースの数・キーボードショートカット・ディスプレイの別名・言語">
 </p>
 
+<p align="center">
+  <img src="docs/images/window-picker.png" width="486" alt="⌘Tab のあとに出るウィンドウの一覧: アプリのどのウィンドウを使うかを選ぶ">
+</p>
+
 ## できること
 
 - **画面ごとのワークスペース。** ディスプレイごとに、出すワークスペース（1〜7）を選べます。2 つの画面の中身を、1 回のクリックで入れ替えられます。ワークスペースは DisplayWorkspace が自前で持っていて、macOS の「操作スペース」は使いません

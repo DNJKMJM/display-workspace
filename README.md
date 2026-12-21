@@ -17,6 +17,10 @@
   <img src="docs/images/settings.png" width="400" alt="Settings: number of workspaces, keyboard shortcuts, display names, language">
 </p>
 
+<p align="center">
+  <img src="docs/images/window-picker.png" width="486" alt="The window list shown after ⌘Tab: choose which window of the app to use">
+</p>
+
 <p align="center"><sub>Shown in Japanese. The app is available in 9 languages.</sub></p>
 
 ## Features
