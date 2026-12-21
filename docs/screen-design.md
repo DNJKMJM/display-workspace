@@ -112,10 +112,11 @@ Night Shift の操作:
 ├─────────────────────────────────────────┤
 │ Workspaces                              │
 │   Number of workspaces      [ 3    ▾ ]  │
-│   Bring the app selected with ⌘Tab      │
-│   to the display with the pointer ( ●)  │
+│   Bring the app selected with           │
+│   ⌘Command + Tab to the display   ( ●)  │
+│   with the pointer                      │
 │   New windows and apps selected from …  │  常に出るものの説明（小さい字）
-│   Choose which window to use after ⌘Tab │
+│   Choose which window to use after ⌘Command + Tab │
 │                                   ( ○)  │
 │   When the app has two or more windows… │  一覧が出る条件の説明（小さい字）
 │ Keyboard Shortcuts                      │
@@ -138,6 +139,7 @@ Night Shift の操作:
   - 「Back」で一覧に戻ったとき: 一覧の「Settings」の行の右に「Unapplied changes」を出す
   - パネルが閉じたとき: 適用していない変更があれば、次に開いたときも設定から始まる。無ければ画面の一覧から始まる
 - 項目名は「Settings」（「…」は付けない。省略に見えるため）
+- スイッチの名前では、キーを「⌘Command + Tab」と、記号とキーの名前の両方で書く（下のショートカットの選択肢と同じ書き方。記号だけでは、どのキーか分からない人がいるため）
 - 設定の中身がいちばん低い画面の高さに収まらないときは、中身だけをスクロールさせる（見出しと「Revert」「Apply」は動かない）。収まるときは全部出す
 - 画面の構成が変わってパネルが開き直すとき（位置を直すため）は、出していた中身（一覧か設定か）のまま開き直す
 - 言語を変えて「Apply」を押すと、アプリが自動で起動し直す
@@ -149,7 +151,7 @@ Night Shift の操作:
 
 ### 使うウィンドウを選ぶ一覧
 
-設定「Choose which window to use after ⌘Tab」がオンのとき、⌘Tab でウィンドウが 2 枚以上あるアプリを選ぶと、ポインタのある画面の中央に出る。枠なしの小さなパネル（幅 440pt）で、パネル（ポップオーバー）とは別のもの。
+設定「Choose which window to use after ⌘Command + Tab」がオンのとき、⌘Tab でウィンドウが 2 枚以上あるアプリを選ぶと、ポインタのある画面の中央に出る。枠なしの小さなパネル（幅 440pt）で、パネル（ポップオーバー）とは別のもの。
 
 ```
 ┌──────────────────────────────────────────────┐

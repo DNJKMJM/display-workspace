@@ -370,54 +370,54 @@
         }
       }
     },
-    "Bring the app selected with ⌘Tab to the display with the pointer" : {
+    "Bring the app selected with ⌘Command + Tab to the display with the pointer" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘Tab で選んだアプリのウィンドウを、ポインタのある画面に出す"
+            "value" : "⌘Command + Tab で選んだアプリのウィンドウを、ポインタのある画面に出す"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘Tab으로 선택한 앱의 윈도우를 포인터가 있는 디스플레이로 가져오기"
+            "value" : "⌘Command + Tab으로 선택한 앱의 윈도우를 포인터가 있는 디스플레이로 가져오기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将使用 ⌘Tab 选中的 App 的窗口移到指针所在的显示器"
+            "value" : "将使用 ⌘Command + Tab 选中的 App 的窗口移到指针所在的显示器"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將使用 ⌘Tab 選取的 App 的視窗移到指標所在的顯示器"
+            "value" : "將使用 ⌘Command + Tab 選取的 App 的視窗移到指標所在的顯示器"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traer la app seleccionada con ⌘Tab a la pantalla donde está el puntero"
+            "value" : "Traer la app seleccionada con ⌘Command + Tab a la pantalla donde está el puntero"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amener l’app sélectionnée avec ⌘Tab sur l’écran où se trouve le pointeur"
+            "value" : "Amener l’app sélectionnée avec ⌘Command + Tab sur l’écran où se trouve le pointeur"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit ⌘Tab gewählte App auf den Bildschirm mit dem Zeiger holen"
+            "value" : "Mit ⌘Command + Tab gewählte App auf den Bildschirm mit dem Zeiger holen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trazer o app selecionado com ⌘Tab para a tela onde está o ponteiro"
+            "value" : "Trazer o app selecionado com ⌘Command + Tab para a tela onde está o ponteiro"
           }
         }
       }
@@ -475,55 +475,55 @@
         }
       }
     },
-    "Choose which window to use after ⌘Tab" : {
+    "Choose which window to use after ⌘Command + Tab" : {
       "comment" : "設定のスイッチ。⌘Tab でアプリを選んだあと、ウィンドウを選ぶ一覧を出す",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘Tab のあとに、使うウィンドウを選ぶ"
+            "value" : "⌘Command + Tab のあとに、使うウィンドウを選ぶ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘Tab 후에 사용할 윈도우 선택하기"
+            "value" : "⌘Command + Tab 후에 사용할 윈도우 선택하기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 ⌘Tab 后选择要使用的窗口"
+            "value" : "按 ⌘Command + Tab 后选择要使用的窗口"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 ⌘Tab 後選擇要使用的視窗"
+            "value" : "按 ⌘Command + Tab 後選擇要使用的視窗"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir qué ventana usar después de ⌘Tab"
+            "value" : "Elegir qué ventana usar después de ⌘Command + Tab"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisir la fenêtre à utiliser après ⌘Tab"
+            "value" : "Choisir la fenêtre à utiliser après ⌘Command + Tab"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach ⌘Tab das gewünschte Fenster auswählen"
+            "value" : "Nach ⌘Command + Tab das gewünschte Fenster auswählen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolher qual janela usar depois de ⌘Tab"
+            "value" : "Escolher qual janela usar depois de ⌘Command + Tab"
           }
         }
       }
@@ -1005,6 +1005,10 @@
         }
       }
     },
+    "DisplayWorkspace" : {
+      "comment" : "アプリ名（メニューバーのアイコンの読み上げ用）",
+      "shouldTranslate" : false
+    },
     "Displays" : {
       "comment" : "パネルの見出し",
       "localizations" : {
@@ -1057,10 +1061,6 @@
           }
         }
       }
-    },
-    "DisplayWorkspace" : {
-      "comment" : "アプリ名（メニューバーのアイコンの読み上げ用）",
-      "shouldTranslate" : false
     },
     "Don’t use" : {
       "comment" : "ショートカットの選択肢",

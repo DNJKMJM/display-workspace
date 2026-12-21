@@ -73,7 +73,7 @@ Workspaces move windows through the Accessibility API, so they need that permiss
 - **Show a workspace on a display.** Click a number under that display in the panel, or press Control + Option + the number while the pointer is on that display
 - **Swap two displays.** Click the number that another display is showing. The two displays trade workspaces
 - **Move a window to another workspace.** Drag it to the display that shows that workspace
-- **Bring a window from another workspace.** Right-click the app in the Dock and choose the window by name. It appears on the display with the pointer. Or turn on **Choose which window to use after ⌘Tab** in Settings: after you pick an app with ⌘Tab, a list of its windows appears. Choose one with ↑ ↓ and Return, a number key, or a click
+- **Bring a window from another workspace.** Right-click the app in the Dock and choose the window by name. It appears on the display with the pointer. Or turn on **Choose which window to use after ⌘Command + Tab** in Settings: after you pick an app with ⌘Tab, a list of its windows appears. Choose one with ↑ ↓ and Return, a number key, or a click
 - **Turn a display off.** Click the power button next to its name. Click it again to turn the display back on
 - **Change settings.** Click **Settings** at the bottom of the panel. Changes take effect when you click **Apply**
 

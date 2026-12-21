@@ -118,7 +118,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     // 訳が長い言語でも切れないように、ラベルを折り返す。
                     Toggle(isOn: draftBinding.movesOnCommandTab) {
-                        Text("Bring the app selected with ⌘Tab to the display with the pointer")
+                        Text("Bring the app selected with ⌘Command + Tab to the display with the pointer")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("New windows and apps selected from the Dock always appear on the display with the pointer.")
@@ -128,7 +128,7 @@ struct SettingsView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(isOn: draftBinding.choosesWindowAfterCommandTab) {
-                        Text("Choose which window to use after ⌘Tab")
+                        Text("Choose which window to use after ⌘Command + Tab")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("When the app has two or more windows, a list appears on the display with the pointer.")
