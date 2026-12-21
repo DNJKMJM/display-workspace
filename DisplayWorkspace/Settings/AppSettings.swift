@@ -11,6 +11,7 @@ final class AppSettings {
         static let languageCode = "languageCode"
         static let showShortcut = "showShortcutModifiers"
         static let movesOnCommandTab = "movesOnCommandTab"
+        static let choosesWindowAfterCommandTab = "choosesWindowAfterCommandTab"
         /// macOS が、アプリの表示言語を決めるのに読むキー。
         static let appleLanguages = "AppleLanguages"
     }
@@ -29,6 +30,8 @@ final class AppSettings {
     /// 開くウィンドウ（新しいウィンドウ・⌘Tab や Dock で選んだアプリのウィンドウ）が別の画面に出たとき、
     /// マウスがある画面へ移す。
     private(set) var movesOnCommandTab: Bool
+    /// ⌘Tab で選んだアプリにウィンドウが 2 枚以上あるとき、使うウィンドウを選ぶ一覧を出す。
+    private(set) var choosesWindowAfterCommandTab: Bool
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -42,6 +45,13 @@ final class AppSettings {
         showShortcut = .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow)
         // 保存が無ければオン（初期値）。
         movesOnCommandTab = defaults.object(forKey: Key.movesOnCommandTab) as? Bool ?? true
+        // 保存が無ければオフ（オンだと、⌘Tab のたびに 1 手増える）。
+        choosesWindowAfterCommandTab = defaults.bool(forKey: Key.choosesWindowAfterCommandTab)
+    }
+
+    func setChoosesWindowAfterCommandTab(_ value: Bool) {
+        choosesWindowAfterCommandTab = value
+        defaults.set(value, forKey: Key.choosesWindowAfterCommandTab)
     }
 
     func setShowShortcut(_ modifiers: ShortcutModifiers?) {

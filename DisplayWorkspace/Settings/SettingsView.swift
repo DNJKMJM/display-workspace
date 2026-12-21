@@ -118,10 +118,20 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     // 訳が長い言語でも切れないように、ラベルを折り返す。
                     Toggle(isOn: draftBinding.movesOnCommandTab) {
-                        Text("Bring the app selected with ⌘Tab to the display with the pointer")
+                        Text("Bring the app selected with ⌘Command + Tab to the display with the pointer")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("New windows and apps selected from the Dock always appear on the display with the pointer.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle(isOn: draftBinding.choosesWindowAfterCommandTab) {
+                        Text("Choose which window to use after ⌘Command + Tab")
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text("When the app has two or more windows, a list appears on the display with the pointer.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -212,6 +222,7 @@ struct SettingsView: View {
         SettingsDraft(
             workspaceCount: settings.workspaceCount,
             movesOnCommandTab: settings.movesOnCommandTab,
+            choosesWindowAfterCommandTab: settings.choosesWindowAfterCommandTab,
             showShortcut: settings.showShortcut?.rawValue ?? 0,
             aliases: settings.displayAliases,
             languageCode: settings.languageCode ?? "",
@@ -235,6 +246,9 @@ struct SettingsView: View {
         }
         if new.movesOnCommandTab != old.movesOnCommandTab {
             settings.setMovesOnCommandTab(new.movesOnCommandTab)
+        }
+        if new.choosesWindowAfterCommandTab != old.choosesWindowAfterCommandTab {
+            settings.setChoosesWindowAfterCommandTab(new.choosesWindowAfterCommandTab)
         }
         for key in Set(old.aliases.keys).union(new.aliases.keys) where old.aliases[key] != new.aliases[key] {
             settings.setAlias(new.aliases[key] ?? "", for: key)

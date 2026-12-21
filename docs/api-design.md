@@ -27,6 +27,8 @@ DisplayWorkspace は HTTP の API を持たず、通信もしない。このフ�
 | `WindowPlacement` | `Workspaces/` | ウィンドウの置き場所の計算（しまう位置・画面に収める・どの画面の上にあるか）。macOS に触らない計算 |
 | `WindowProvider` / `WindowRef` | `Workspaces/` | アクセシビリティ API で、ほかのアプリのウィンドウを調べて動かす。許可の確認と、システム設定を開く処理もここ。アクセシビリティ API に触るのはここだけ |
 | `WorkspaceStore` | `Workspaces/` | ワークスペースの状態（許可・割り当て・ウィンドウの記録）を保持し、出す・しまう・調べ直す。画面の構成変更・アプリの前面切り替え・ウィンドウが開いた知らせを受ける。新しく開いたウィンドウを、マウスがあった画面へ移す。マウスのボタンが押されたら、最小化されているウィンドウの戻り先をマウスがある画面へ移す。すでに前面にあるアプリの選び直し（Dock のアイコンのクリック・⌘Tab）を、マウスのボタンと ⌘・Tab のキーから見分ける（`NSEvent` の全体の監視。見るキーは ⌘ と Tab だけ） |
+| `WindowChoice` | `Workspaces/` | 「どのウィンドウを使うか」を選ぶときの決まり（一覧の並び・選択の動かし方・数字キー・Dock のメニューの項目名とウィンドウ名の照合）。macOS に触らない計算 |
+| `WindowPickerController` / `WindowPickerView` | `Picker/` | ⌘Tab のあとに出す「使うウィンドウを選ぶ一覧」。前面のアプリを外さずにキー入力を受け取る、枠なしのパネル |
 | `SettingsRules` | `Settings/` | 設定の値の決まり（ワークスペースの数の範囲・別名の整え方・選べる言語）。保存や macOS に触らない計算 |
 | `AppSettings` | `Settings/` | 設定を保持して保存する（`UserDefaults`） |
 | `LoginItem` | `Settings/` | ログイン時に起動の設定（`SMAppService`） |
@@ -55,6 +57,8 @@ DisplayWorkspace は HTTP の API を持たず、通信もしない。このフ�
 | `AXIsProcessTrusted` / `AXIsProcessTrustedWithOptions` | アクセシビリティの許可の確認と、システム設定の一覧への登録 |
 | `AXUIElementCreateApplication` / `AXUIElementCopyAttributeValue`（`AXWindows`・`AXFocusedWindow`・`AXPosition`・`AXSize`・`AXSubrole`・`AXMinimized`・`AXFullScreen`） | ほかのアプリのウィンドウの一覧・位置・大きさ・種類を読む |
 | `AXUIElementSetAttributeValue`（`AXPosition`・`AXSize`） | ウィンドウを動かす・大きさを変える |
+| `AXUIElementCopyAttributeValue`（`AXTitle`）/ `AXUIElementPerformAction`（`AXRaise`）/ `AXUIElementSetAttributeValue`（`AXMain`） | ウィンドウの名前を読む。選ばれたウィンドウを、そのアプリのいちばん手前に出す |
+| `AXUIElementCopyElementAtPosition`（`AXRole`・`AXSubrole`・`AXParent`・`AXURL`・`AXTitle`） | マウスの位置にある Dock のアイコン・Dock のアイコンのメニューの項目を調べる |
 | `AXUIElementSetMessagingTimeout` | 応答しないアプリを待つ時間を 0.5 秒に抑える |
 | `AXObserver`（`kAXWindowCreatedNotification`・`kAXWindowDeminiaturizedNotification`） | ウィンドウが開いた・最小化から戻ったことを、アプリごとに知る |
 | `NSWorkspace.didLaunchApplicationNotification` / `didTerminateApplicationNotification` | 起動したアプリの通知を受け始める・終了したアプリの分をやめる |

@@ -17,6 +17,10 @@
   <img src="docs/images/settings.png" width="400" alt="Settings: number of workspaces, keyboard shortcuts, display names, language">
 </p>
 
+<p align="center">
+  <img src="docs/images/window-picker.png" width="486" alt="The window list shown after ⌘Tab: choose which window of the app to use">
+</p>
+
 <p align="center"><sub>Shown in Japanese. The app is available in 9 languages.</sub></p>
 
 ## Features
@@ -73,6 +77,7 @@ Workspaces move windows through the Accessibility API, so they need that permiss
 - **Show a workspace on a display.** Click a number under that display in the panel, or press Control + Option + the number while the pointer is on that display
 - **Swap two displays.** Click the number that another display is showing. The two displays trade workspaces
 - **Move a window to another workspace.** Drag it to the display that shows that workspace
+- **Bring a window from another workspace.** Right-click the app in the Dock and choose the window by name. It appears on the display with the pointer. Or turn on **Choose which window to use after ⌘Command + Tab** in Settings: after you pick an app with ⌘Tab, a list of its windows appears. Choose one with ↑ ↓ and Return, a number key, or a click
 - **Turn a display off.** Click the power button next to its name. Click it again to turn the display back on
 - **Change settings.** Click **Settings** at the bottom of the panel. Changes take effect when you click **Apply**
 
@@ -80,8 +85,10 @@ Workspaces move windows through the Accessibility API, so they need that permiss
 
 To open windows on the display with the pointer, DisplayWorkspace watches only the two things below. Nothing is recorded, stored, or sent.
 
-- Mouse button presses (to decide where a window restored from the Dock appears)
+- Mouse button presses and releases (to decide where a window restored from the Dock appears, and to know that a window was chosen from an app’s Dock menu)
 - The ⌘ and Tab keys (to know that an app was chosen with ⌘Tab). No other key is read
+
+While the window list is open (if you turned it on in Settings), it receives the keys you press, like any window you type in.
 
 ## Languages
 

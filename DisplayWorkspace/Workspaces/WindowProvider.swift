@@ -93,6 +93,27 @@ enum WindowProvider {
         AXUIElementSetAttributeValue(window.element, kAXMinimizedAttribute as CFString, kCFBooleanFalse) == .success
     }
 
+    /// そのアプリの、選べるウィンドウすべて（最小化したものも含む。全画面表示のものは除く）。
+    /// 並びはアプリが返す順（多くのアプリで、手前にあるものが先）。
+    static func selectableWindows(pid: pid_t) -> [WindowRef] {
+        standardWindows(pid: pid).filter { window in
+            let fullScreen: Bool? = value(of: window.element, "AXFullScreen")
+            return fullScreen != true
+        }
+    }
+
+    /// ウィンドウの名前。名前が無ければ nil。
+    static func title(of window: WindowRef) -> String? {
+        guard let title: String = value(of: window.element, kAXTitleAttribute), !title.isEmpty else { return nil }
+        return title
+    }
+
+    /// ウィンドウを、そのアプリの中でいちばん手前に出して、使うウィンドウにする。
+    static func raise(_ window: WindowRef) {
+        AXUIElementPerformAction(window.element, kAXRaiseAction as CFString)
+        AXUIElementSetAttributeValue(window.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+    }
+
     /// 今、最小化されているか。
     static func isMinimized(_ window: WindowRef) -> Bool {
         value(of: window.element, kAXMinimizedAttribute) ?? false
@@ -149,6 +170,36 @@ enum WindowProvider {
         default:
             return nil
         }
+    }
+
+    /// Dock のアイコンのメニュー（右クリックで出るもの）の項目 1 つ。
+    struct DockMenuItem: Equatable {
+        /// メニューを出したアイコンのアプリ（`.app` の場所）。
+        let application: URL
+        /// 項目の名前。
+        let title: String
+    }
+
+    /// その位置にある、Dock のアプリのアイコンのメニューの項目。そうでなければ nil。
+    static func dockMenuItem(at point: CGPoint) -> DockMenuItem? {
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(
+            AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &found
+        ) == .success, let element = found,
+              let role: String = value(of: element, kAXRoleAttribute), role == kAXMenuItemRole as String,
+              let title: String = value(of: element, kAXTitleAttribute), !title.isEmpty
+        else { return nil }
+        // メニュー → Dock のアイコン、と親をたどる（サブメニューの中の項目も、数段でアイコンに届く）。
+        var current = element
+        for _ in 0..<6 {
+            guard let parent: AXUIElement = value(of: current, kAXParentAttribute) else { return nil }
+            if let subrole: String = value(of: parent, kAXSubroleAttribute), subrole == "AXApplicationDockItem" {
+                guard let url: URL = value(of: parent, kAXURLAttribute) else { return nil }
+                return DockMenuItem(application: url, title: title)
+            }
+            current = parent
+        }
+        return nil
     }
 
     // MARK: - 動かす
