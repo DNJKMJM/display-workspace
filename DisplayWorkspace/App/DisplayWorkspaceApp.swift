@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var shortcutController: ShortcutController?
     private var signalSources: [DispatchSourceSignal] = []
     private var statusItemController: StatusItemController?
+    private let windowPicker = WindowPickerController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 単体テストは、このアプリの中で動く。テストのための起動では、画面やウィンドウに触る処理を始めない
@@ -34,6 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         workspaces.relaunch = { [weak self] in
             self?.relaunch(arguments: [WorkspaceStore.afterPermissionArgument])
         }
+        workspaces.presentWindowChoices = { [weak self] pid, candidates, displayID, completion in
+            self?.presentWindowChoices(pid: pid, candidates: candidates, displayID: displayID, completion: completion)
+        }
         workspaceStore = workspaces
         let shortcuts = ShortcutController(settings: settings, workspaces: workspaces)
         shortcutController = shortcuts
@@ -43,6 +47,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             relaunch: { [weak self] in self?.relaunch(arguments: []) }
         )
         restoreOnTerminationSignals()
+    }
+
+    /// 「使うウィンドウを選ぶ一覧」を、その画面の中央に出す。
+    private func presentWindowChoices(
+        pid: pid_t, candidates: [WorkspaceStore.WindowCandidate], displayID: CGDirectDisplayID,
+        completion: @escaping (Int?) -> Void
+    ) {
+        guard let frame = DisplayProvider.appKitFrame(of: displayID) else { return completion(nil) }
+        let app = NSRunningApplication(processIdentifier: pid)
+        let appName = app?.localizedName ?? ""
+        let items = candidates.enumerated().map { index, candidate in
+            // 名前の無いウィンドウは、アプリの名前で出す。
+            WindowPickerItem(
+                id: index, title: candidate.title ?? appName,
+                workspace: candidate.workspace, isMinimized: candidate.isMinimized
+            )
+        }
+        windowPicker.show(appName: appName, icon: app?.icon, items: items, screenFrame: frame, completion: completion)
     }
 
     /// ターミナルからの終了命令などで止められるときも、しまったウィンドウと暗くした画面を戻す。

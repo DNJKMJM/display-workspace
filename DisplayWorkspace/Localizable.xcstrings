@@ -370,54 +370,54 @@
         }
       }
     },
-    "Bring the app selected with ⌘Tab to the display with the pointer" : {
+    "Bring the app selected with ⌘Command + Tab to the display with the pointer" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘Tab で選んだアプリのウィンドウを、ポインタのある画面に出す"
+            "value" : "⌘Command + Tab で選んだアプリのウィンドウを、ポインタのある画面に出す"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘Tab으로 선택한 앱의 윈도우를 포인터가 있는 디스플레이로 가져오기"
+            "value" : "⌘Command + Tab으로 선택한 앱의 윈도우를 포인터가 있는 디스플레이로 가져오기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将使用 ⌘Tab 选中的 App 的窗口移到指针所在的显示器"
+            "value" : "将使用 ⌘Command + Tab 选中的 App 的窗口移到指针所在的显示器"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將使用 ⌘Tab 選取的 App 的視窗移到指標所在的顯示器"
+            "value" : "將使用 ⌘Command + Tab 選取的 App 的視窗移到指標所在的顯示器"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traer la app seleccionada con ⌘Tab a la pantalla donde está el puntero"
+            "value" : "Traer la app seleccionada con ⌘Command + Tab a la pantalla donde está el puntero"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amener l’app sélectionnée avec ⌘Tab sur l’écran où se trouve le pointeur"
+            "value" : "Amener l’app sélectionnée avec ⌘Command + Tab sur l’écran où se trouve le pointeur"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit ⌘Tab gewählte App auf den Bildschirm mit dem Zeiger holen"
+            "value" : "Mit ⌘Command + Tab gewählte App auf den Bildschirm mit dem Zeiger holen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trazer o app selecionado com ⌘Tab para a tela onde está o ponteiro"
+            "value" : "Trazer o app selecionado com ⌘Command + Tab para a tela onde está o ponteiro"
           }
         }
       }
@@ -471,6 +471,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Integrada"
+          }
+        }
+      }
+    },
+    "Choose which window to use after ⌘Command + Tab" : {
+      "comment" : "設定のスイッチ。⌘Tab でアプリを選んだあと、ウィンドウを選ぶ一覧を出す",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘Command + Tab のあとに、使うウィンドウを選ぶ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘Command + Tab 후에 사용할 윈도우 선택하기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 ⌘Command + Tab 后选择要使用的窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 ⌘Command + Tab 後選擇要使用的視窗"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir qué ventana usar después de ⌘Command + Tab"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir la fenêtre à utiliser après ⌘Command + Tab"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach ⌘Command + Tab das gewünschte Fenster auswählen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher qual janela usar depois de ⌘Command + Tab"
           }
         }
       }
@@ -952,6 +1005,10 @@
         }
       }
     },
+    "DisplayWorkspace" : {
+      "comment" : "アプリ名（メニューバーのアイコンの読み上げ用）",
+      "shouldTranslate" : false
+    },
     "Displays" : {
       "comment" : "パネルの見出し",
       "localizations" : {
@@ -1004,10 +1061,6 @@
           }
         }
       }
-    },
-    "DisplayWorkspace" : {
-      "comment" : "アプリ名（メニューバーのアイコンの読み上げ用）",
-      "shouldTranslate" : false
     },
     "Don’t use" : {
       "comment" : "ショートカットの選択肢",
@@ -1482,6 +1535,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Principal"
+          }
+        }
+      }
+    },
+    "Minimized" : {
+      "comment" : "ウィンドウを選ぶ一覧で、最小化してあるウィンドウに付ける",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最小化"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최소화됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已最小化"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已縮到最小"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimizada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduite"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Dock abgelegt"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimizada"
           }
         }
       }
@@ -2648,6 +2754,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versão %@"
+          }
+        }
+      }
+    },
+    "When the app has two or more windows, a list appears on the display with the pointer." : {
+      "comment" : "上のスイッチの説明",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリのウィンドウが 2 枚以上あるとき、ポインタのある画面に一覧が出ます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱에 윈도우가 두 개 이상 있으면 포인터가 있는 디스플레이에 목록이 나타납니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当 App 有两个或更多窗口时，列表会显示在指针所在的显示器上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當 App 有兩個以上的視窗時，列表會顯示在指標所在的顯示器上。"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando la app tiene dos o más ventanas, aparece una lista en la pantalla donde está el puntero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lorsque l’app a deux fenêtres ou plus, une liste apparaît sur l’écran où se trouve le pointeur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat die App zwei oder mehr Fenster, erscheint eine Liste auf dem Bildschirm mit dem Zeiger."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando o app tem duas ou mais janelas, uma lista aparece na tela onde está o ponteiro."
           }
         }
       }

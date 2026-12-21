@@ -19,6 +19,20 @@ final class WorkspaceStore {
     /// 「許可を出したあとの起動し直し」で起動したことを示す引数。起動し直しを繰り返さないために付ける。
     static let afterPermissionArgument = "--after-permission"
 
+    /// 「使うウィンドウを選ぶ一覧」に出すウィンドウ 1 枚分。
+    struct WindowCandidate {
+        /// ウィンドウの名前。名前が無ければ nil。
+        let title: String?
+        /// 入っているワークスペース。最小化しているなどで分からなければ nil。
+        let workspace: Int?
+        let isMinimized: Bool
+    }
+
+    /// 「使うウィンドウを選ぶ一覧」を出す（`AppDelegate` が入れる）。
+    /// 引数は、アプリ・一覧の中身・出す画面・選ばれた行を受け取る処理（選ばずに閉じたら nil）。
+    @ObservationIgnored var presentWindowChoices:
+        ((pid_t, [WindowCandidate], CGDirectDisplayID, @escaping (Int?) -> Void) -> Void)?
+
     /// 管理しているウィンドウ 1 枚分。
     private struct Tracked {
         var workspace: Int
@@ -45,6 +59,13 @@ final class WorkspaceStore {
     @ObservationIgnored private var pendingRestore: Task<Void, Never>?
     @ObservationIgnored private var keyMonitors: [Any] = []
     @ObservationIgnored private var pendingReselect: Task<Void, Never>?
+    /// Dock のアイコンのメニューの項目の上で、最後にマウスのボタンが押された時刻と、その項目。
+    @ObservationIgnored private var dockMenuPress: (item: WindowProvider.DockMenuItem, date: Date)?
+    @ObservationIgnored private var pendingDockMenu: Task<Void, Never>?
+    /// 押した項目を、離したときにも同じ項目とみなす時間（離した時点で、メニューが消えていることがある）。
+    private static let dockMenuPressWindow: TimeInterval = 10
+    /// Dock のメニューの項目を押してから、使うウィンドウが替わったかを見に行く間隔。最後の 1 回で決める。
+    private static let dockMenuDelays: [Duration] = [.milliseconds(200), .milliseconds(300), .milliseconds(400)]
     /// ⌘ を押したまま Tab が押された（アプリの切り替えの一覧が出ている）。
     @ObservationIgnored private var isSwitchingApps = false
     /// アプリが前面に来た回数（選び直しのとき、切り替えが起きたかを見分けるため）。
@@ -412,6 +433,13 @@ final class WorkspaceStore {
             MainActor.assumeIsolated {
                 self?.moveMinimizedWindowsUnderMouse()
                 self?.dockWasClicked()
+                self?.dockMenuWasPressed()
+            }
+        }
+        // Dock のメニューは、ボタンを離したときに項目が選ばれる（右ボタンを押したまま選ぶこともできる）。
+        let mouseUp = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.dockMenuWasReleased()
             }
         }
         let keyDown = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -430,7 +458,150 @@ final class WorkspaceStore {
                 self.reselectFrontmostApplicationIfUnchanged(fromDock: false)
             }
         }
-        keyMonitors = [keyDown, flags].compactMap { $0 }
+        keyMonitors = [keyDown, flags, mouseUp].compactMap { $0 }
+    }
+
+    // MARK: - Dock のメニューでウィンドウを選ぶ
+
+    /// Dock のアイコンのメニューの項目の上で、マウスのボタンが押された。
+    private func dockMenuWasPressed() {
+        guard isTrusted, let point = WindowProvider.mouseLocation(),
+              let item = WindowProvider.dockMenuItem(at: point)
+        else {
+            dockMenuPress = nil
+            return
+        }
+        dockMenuPress = (item, Date())
+    }
+
+    /// マウスのボタンが離された。Dock のアイコンのメニューの項目の上なら、ウィンドウを選んだかを確かめる。
+    ///
+    /// メニューの項目がウィンドウの名前なら、macOS がそのウィンドウを「使うウィンドウ」にする。
+    /// それが別のワークスペースや別の画面にあるとき、マウスがある画面へ持ってくる。
+    private func dockMenuWasReleased() {
+        guard isTrusted, let point = WindowProvider.mouseLocation() else { return }
+        let pressed = dockMenuPress.flatMap { Date().timeIntervalSince($0.date) < Self.dockMenuPressWindow ? $0.item : nil }
+        dockMenuPress = nil
+        guard let item = WindowProvider.dockMenuItem(at: point) ?? pressed,
+              let app = NSWorkspace.shared.runningApplications.first(where: {
+                  !$0.isTerminated && $0.bundleURL?.standardizedFileURL == item.application.standardizedFileURL
+              }),
+              let displayID = screenUnderMouse()?.id
+        else { return }
+        let pid = app.processIdentifier
+        let wasFrontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+        let before = WindowProvider.focusedWindow(pid: pid)
+
+        pendingDockMenu?.cancel()
+        pendingDockMenu = Task { [weak self] in
+            for (index, delay) in Self.dockMenuDelays.enumerated() {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self, self.isTrusted else { return }
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                      let window = WindowProvider.focusedWindow(pid: pid)
+                else { continue }
+                let matches = WindowChoice.titleMatches(window: WindowProvider.title(of: window), menuItem: item.title)
+                let changed = window != before
+                // 使うウィンドウが替わるより先にアプリが前面に来ることがあるので、最後の 1 回までは、
+                // 「替わった」「名前が合う」のどちらかがはっきりするのを待つ。
+                let isLast = index == Self.dockMenuDelays.count - 1
+                guard matches || changed || isLast else { continue }
+                guard WindowChoice.shouldBringAfterDockMenu(
+                    wasFrontmost: wasFrontmost, focusChanged: changed, titleMatches: matches
+                ) else { return }
+                self.sync()
+                if let target = self.screens().first(where: { $0.id == displayID }) {
+                    self.bring(window, to: target)
+                }
+                return
+            }
+        }
+    }
+
+    // MARK: - ⌘Tab のあとにウィンドウを選ぶ
+
+    /// 前面に来たアプリにウィンドウが 2 枚以上あれば、使うウィンドウを選ぶ一覧を出す。出したら true。
+    private func offerWindowChoice(pid: pid_t) -> Bool {
+        guard let present = presentWindowChoices else { return false }
+        sync()
+        let list = WindowChoice.ordered(
+            WindowProvider.selectableWindows(pid: pid), focused: WindowProvider.focusedWindow(pid: pid)
+        )
+        guard list.count >= 2, let target = screenUnderMouse() else { return false }
+        let candidates = list.map { window in
+            WindowCandidate(
+                title: WindowProvider.title(of: window),
+                workspace: windows[window]?.workspace,
+                isMinimized: WindowProvider.isMinimized(window)
+            )
+        }
+        pendingRestore?.cancel()
+        // ⌘Tab はここで終わり。一覧が出ると、⌘ を離した知らせは一覧（このアプリ）に届いて、
+        // ほかのアプリ向けの見張りには来ない。「選んでいる最中」のままにすると、一覧を閉じたあとに
+        // 前面に来たアプリ（外をクリックしたときの Finder など）まで、⌘Tab で選んだものとして扱ってしまう。
+        isSwitchingApps = false
+        lastCommandTab = nil
+        pendingReselect?.cancel()
+        present(pid, candidates, target.id) { [weak self] index in
+            guard let self, let index, list.indices.contains(index) else { return }
+            self.use(list[index], on: target.id)
+        }
+        return true
+    }
+
+    /// 一覧で選ばれたウィンドウを、その画面に出して、使うウィンドウにする。
+    private func use(_ window: WindowRef, on displayID: CGDirectDisplayID) {
+        guard isTrusted else { return }
+        sync()
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        guard let target = all.first(where: { $0.id == displayID }) ?? all.first else { return }
+        if WindowProvider.isMinimized(window) {
+            // Dock に入っているうちに戻り先を移してから、最小化を解く（出てから動かすと飛んで見える）。
+            if let frame = WindowProvider.frame(of: window) {
+                let current = WindowPlacement.index(ofDisplayContaining: frame, in: bounds)
+                if current.map({ all[$0].id }) != target.id {
+                    WindowProvider.setFrame(
+                        WindowPlacement.place(frame, from: current.map { bounds[$0] }, into: target.bounds), of: window
+                    )
+                }
+            }
+            WindowProvider.restore(window)
+        } else {
+            bring(window, to: target)
+        }
+        WindowProvider.raise(window)
+        NSRunningApplication(processIdentifier: window.pid)?.activate()
+    }
+
+    /// マウスがある画面（ワークスペースを出せる画面のうち）。
+    private func screenUnderMouse() -> Screen? {
+        let all = screens()
+        return WindowProvider.mouseLocation()
+            .flatMap { WindowPlacement.index(containing: $0, in: all.map(\.bounds)) }
+            .map { all[$0] }
+    }
+
+    /// ウィンドウを、その画面に出ているワークスペースへ持ってくる。
+    /// しまってあるなら出し、別の画面に見えているなら移す。すでにその画面にあるなら何もしない。
+    private func bring(_ window: WindowRef, to target: Screen) {
+        guard let tracked = windows[window], let visible = layout.visible[target.id] else { return }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        if let parked = tracked.parked, layout.display(showing: tracked.workspace) == nil {
+            WindowProvider.setFrame(
+                WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window
+            )
+            windows[window] = Tracked(workspace: visible)
+        } else if tracked.parked == nil,
+                  let frame = WindowProvider.frame(of: window),
+                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
+                  all[index].id != target.id {
+            WindowProvider.setFrame(
+                WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
+            )
+            windows[window] = Tracked(workspace: visible)
+        }
     }
 
     /// Dock の、いま前面にあるアプリのアイコンが押されたら、選び直しとして扱う。
@@ -465,7 +636,8 @@ final class WorkspaceStore {
     /// 切り替えたときと同じように、そのアプリのウィンドウをマウスがある画面へ持ってくる。
     private func reselectFrontmostApplicationIfUnchanged(fromDock: Bool) {
         pendingReselect?.cancel()
-        guard isTrusted, fromDock || settings.movesOnCommandTab else { return }
+        guard isTrusted, fromDock || settings.movesOnCommandTab || settings.choosesWindowAfterCommandTab
+        else { return }
         let count = activationCount
         pendingReselect = Task { [weak self] in
             try? await Task.sleep(for: Self.reselectDelay)
@@ -525,6 +697,8 @@ final class WorkspaceStore {
     private func applicationDidActivate(pid: pid_t, fromDock: Bool) {
         guard pid != ProcessInfo.processInfo.processIdentifier else { return }
         guard isTrusted else { return }
+        // ⌘Tab で選んだアプリにウィンドウが 2 枚以上あれば、どれを使うかを選んでもらう（設定がオンのとき）。
+        if !fromDock, settings.choosesWindowAfterCommandTab, offerWindowChoice(pid: pid) { return }
         // オフなら、選んだだけではウィンドウを動かさない（しまってあるものも、そのワークスペースに残す）。
         guard fromDock || settings.movesOnCommandTab else {
             sync()
@@ -533,31 +707,10 @@ final class WorkspaceStore {
         // Dock で選んだときは、最小化したウィンドウを macOS が自分で戻す。
         if !fromDock { restoreMinimizedWindowIfNeeded(pid: pid) }
         sync()
-        guard let window = WindowProvider.focusedWindow(pid: pid), let tracked = windows[window] else { return }
-
-        let all = screens()
-        let bounds = all.map(\.bounds)
-        let underMouse = WindowProvider.mouseLocation()
-            .flatMap { WindowPlacement.index(containing: $0, in: bounds) }
-            .map { all[$0] }
-        guard let target = underMouse ?? all.first, let visible = layout.visible[target.id] else { return }
-
-        if let parked = tracked.parked, layout.display(showing: tracked.workspace) == nil {
-            // しまってあるウィンドウ: マウスがある画面に出す。
-            WindowProvider.setFrame(
-                WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window
-            )
-            windows[window] = Tracked(workspace: visible)
-        } else if tracked.parked == nil,
-                  let frame = WindowProvider.frame(of: window),
-                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
-                  all[index].id != target.id {
-            // 設定がオンのとき: 別の画面に見えているウィンドウも、マウスがある画面へ持ってくる。
-            WindowProvider.setFrame(
-                WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
-            )
-            windows[window] = Tracked(workspace: visible)
-        }
+        guard let window = WindowProvider.focusedWindow(pid: pid) else { return }
+        // しまってあるウィンドウはマウスがある画面に出し、別の画面に見えているウィンドウも持ってくる。
+        guard let target = screenUnderMouse() ?? screens().first else { return }
+        bring(window, to: target)
     }
 
     /// しまってあるウィンドウを、すべて画面内に戻す。アプリの終了時に呼ぶ。

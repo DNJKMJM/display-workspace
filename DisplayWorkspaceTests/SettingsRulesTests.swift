@@ -45,14 +45,17 @@ struct SettingsRulesTests {
         let settings = AppSettings(defaults: defaults)
         #expect(settings.workspaceCount == 3)
         #expect(settings.movesOnCommandTab)
+        #expect(!settings.choosesWindowAfterCommandTab)          // 初期値はオフ
         settings.setWorkspaceCount(9)
         settings.setMovesOnCommandTab(false)
+        settings.setChoosesWindowAfterCommandTab(true)
         settings.setAlias("  Desk  ", for: "1-2-3")
         settings.setLastWorkspace(2, for: "1-2-3")
 
         let reloaded = AppSettings(defaults: defaults)
         #expect(reloaded.workspaceCount == 7)
         #expect(!reloaded.movesOnCommandTab)
+        #expect(reloaded.choosesWindowAfterCommandTab)
         #expect(reloaded.alias(for: "1-2-3") == "Desk")
         #expect(reloaded.lastWorkspaces["1-2-3"] == 2)
 
