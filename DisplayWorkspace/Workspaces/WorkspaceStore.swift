@@ -536,8 +536,12 @@ final class WorkspaceStore {
             )
         }
         pendingRestore?.cancel()
-        // 一覧を出している間にほかのアプリを選んでも、⌘Tab の続きとして扱わない。
+        // ⌘Tab はここで終わり。一覧が出ると、⌘ を離した知らせは一覧（このアプリ）に届いて、
+        // ほかのアプリ向けの見張りには来ない。「選んでいる最中」のままにすると、一覧を閉じたあとに
+        // 前面に来たアプリ（外をクリックしたときの Finder など）まで、⌘Tab で選んだものとして扱ってしまう。
+        isSwitchingApps = false
         lastCommandTab = nil
+        pendingReselect?.cancel()
         present(pid, candidates, target.id) { [weak self] index in
             guard let self, let index, list.indices.contains(index) else { return }
             self.use(list[index], on: target.id)
