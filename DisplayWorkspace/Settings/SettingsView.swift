@@ -136,12 +136,9 @@ struct SettingsView: View {
                 shortcutPicker(
                     "Pin or unpin the window in use", selection: draftBinding.pinShortcut,
                     choices: ShortcutModifiers.choices(excluding: nil),
-                    key: "0", failed: shortcuts.pinFailed
+                    key: "0", failed: shortcuts.pinFailed,
+                    note: "A pinned window stays in its workspace when you select its app. Press again to unpin."
                 )
-                Text("A pinned window stays in its workspace when you select its app. Press again to unpin.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             } header: {
                 Text("Keyboard Shortcuts")
             }
@@ -191,7 +188,8 @@ struct SettingsView: View {
     /// - Parameter key: 組み合わせと一緒に押すキーの表示（数字の範囲か、0）。
     @ViewBuilder
     private func shortcutPicker(
-        _ title: LocalizedStringKey, selection: Binding<Int>, choices: [ShortcutModifiers], key: String, failed: Bool
+        _ title: LocalizedStringKey, selection: Binding<Int>, choices: [ShortcutModifiers], key: String, failed: Bool,
+        note: LocalizedStringKey? = nil
     ) -> some View {
         // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
         VStack(alignment: .leading, spacing: 6) {
@@ -204,6 +202,13 @@ struct SettingsView: View {
             }
             .labelsHidden()
             .fixedSize()
+            // 補足は、区切り線で分けずに、同じ行の中に置く。
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if failed {
