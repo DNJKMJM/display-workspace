@@ -313,7 +313,7 @@ display-workspace/
 ├── scripts/                   開発用のスクリプト（アプリのアイコンの画像を作る）
 ├── .github/workflows/         GitHub Actions（`ci.yml` = ビルド・テスト・秘密の検知、`release.yml` = タグから配布物を作る）
 ├── docs/                      設計ドキュメント（6 ファイル）
-│   └── images/                README に載せる画像（アイコン・スクリーンショット）
+│   └── images/                README に載せる画像（アイコン・スクリーンショット。日本語の表示の画像は `.ja.png`）
 ├── CLAUDE.md
 ├── README.md                  英語
 ├── README.ja.md               日本語
