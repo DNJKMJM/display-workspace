@@ -116,8 +116,8 @@ Pin a window when you have decided where it lives and do not want it to follow y
 
 - The pin belongs to one window, not to the app. Other windows of the same app are not affected
 - A pinned window is never moved by selecting its app or by the move shortcut. Dragging it to another display still moves it, and it stays pinned in the new workspace
-- Minimizing keeps the pin: the window comes back in its own workspace
-- The pin is removed when the window is closed or made full screen, or when the app quits
+- Minimizing or entering full screen keeps the pin: the window comes back in its own workspace
+- The pin is removed when the window is closed, or when the app quits
 
 ## What input DisplayWorkspace watches
 

@@ -123,6 +123,39 @@ struct WindowTrackingTests {
         #expect(WindowTracking.move(from: 2, to: 2, isPinned: false) == .nothing)
     }
 
+    // 再発防止（2026-12-22 のレビュー）: 元のワークスペースにほかのウィンドウが無いとき、出ていないワークスペースへ
+    // 移したウィンドウが、しまわれたあとも使うウィンドウのままで、キー入力が届いていた。
+    @Test func focusLeavesTheMovedWindowWhenItIsHidden() {
+        #expect(WindowTracking.focusAfterMove(
+            isMovedWindowVisible: false, hasWindowInSource: false, hasOtherVisibleWindow: true) == .otherWindow)
+        #expect(WindowTracking.focusAfterMove(
+            isMovedWindowVisible: false, hasWindowInSource: false, hasOtherVisibleWindow: false) == .finder)
+    }
+
+    @Test func focusGoesToTheSourceWorkspaceWhenAWindowIsLeftThere() {
+        #expect(WindowTracking.focusAfterMove(
+            isMovedWindowVisible: false, hasWindowInSource: true, hasOtherVisibleWindow: false) == .sourceWindow)
+        #expect(WindowTracking.focusAfterMove(
+            isMovedWindowVisible: true, hasWindowInSource: true, hasOtherVisibleWindow: false) == .sourceWindow)
+        // 移した先が別の画面に出ていて、元のワークスペースが空なら、そのまま。
+        #expect(WindowTracking.focusAfterMove(
+            isMovedWindowVisible: true, hasWindowInSource: false, hasOtherVisibleWindow: false) == .stay)
+    }
+
+    // 再発防止（2026-12-22 のレビュー）: 固定したウィンドウを全画面表示にすると、固定が外れていた。
+    @Test func pinIsRememberedWhileTheWindowIsMinimizedOrFullScreen() {
+        #expect(WindowTracking.remembersPin(isMinimized: true, isFullScreen: false))
+        #expect(WindowTracking.remembersPin(isMinimized: false, isFullScreen: true))
+        #expect(!WindowTracking.remembersPin(isMinimized: false, isFullScreen: false))   // 閉じられた
+    }
+
+    // 再発防止（2026-12-22 のレビュー）: スリープを解除してすぐ、別の画面へドラッグしたウィンドウが、元の画面へ戻された。
+    @Test func windowsAreNotReturnedToTheirDisplayOnceTheUserHasDraggedAfterWake() {
+        #expect(!WindowTracking.returnsToItsDisplayAfterWake(secondsSinceWake: 5, secondsSinceLastDrag: 1))
+        #expect(WindowTracking.returnsToItsDisplayAfterWake(secondsSinceWake: 5, secondsSinceLastDrag: 600))
+        #expect(WindowTracking.returnsToItsDisplayAfterWake(secondsSinceWake: nil, secondsSinceLastDrag: 1))
+    }
+
     @Test func whereaboutsAreAnnouncedOnlyWhenNoWindowOfTheAppIsVisible() {
         #expect(WindowTracking.workspaceToAnnounce(hiddenWorkspace: 2, hasVisibleWindow: false) == 2)
         #expect(WindowTracking.workspaceToAnnounce(hiddenWorkspace: 2, hasVisibleWindow: true) == nil)

@@ -40,6 +40,47 @@ nonisolated enum WindowTracking {
     }
 
     /// 「移す」ショートカットで、使っているウィンドウをどうするか。
+    /// 固定したウィンドウが記録から消えるとき、固定先を覚えておくか。
+    ///
+    /// 最小化・全画面表示の間は、ウィンドウを扱えないので記録から消える。固定は、戻ってきたときのために残す。
+    /// どちらでもない（閉じられた）なら、覚えない。
+    static func remembersPin(isMinimized: Bool, isFullScreen: Bool) -> Bool {
+        isMinimized || isFullScreen
+    }
+
+    /// スリープを解除したあと、別の画面にあるウィンドウを、元のワークスペースの画面へ戻すか。
+    ///
+    /// 解除のあとにマウスでドラッグしていたら、戻さない（利用者が自分で動かしたウィンドウを、元の画面へ
+    /// 戻してしまわないように）。
+    static func returnsToItsDisplayAfterWake(secondsSinceWake: TimeInterval?, secondsSinceLastDrag: TimeInterval) -> Bool {
+        guard let secondsSinceWake else { return true }
+        return secondsSinceLastDrag > secondsSinceWake
+    }
+
+    /// ウィンドウを移したあと、何を使うウィンドウにするか。
+    enum FocusAfterMove: Equatable {
+        /// 元のワークスペースに残った、いちばん手前のウィンドウ。
+        case sourceWindow
+        /// そのまま（移したウィンドウは、別の画面に見えている）。
+        case stay
+        /// 画面に見えている、ほかのウィンドウのうち、いちばん手前のもの。
+        case otherWindow
+        /// 見えているウィンドウが無い。Finder を前面にする。
+        case finder
+    }
+
+    /// ウィンドウを移したあと、何を使うウィンドウにするか。
+    ///
+    /// 移したウィンドウがしまわれたのに、使うウィンドウのままだと、見えないウィンドウにキー入力が届く。
+    /// 元のワークスペースにウィンドウが残っていなくても、必ず別のものに替える。
+    static func focusAfterMove(
+        isMovedWindowVisible: Bool, hasWindowInSource: Bool, hasOtherVisibleWindow: Bool
+    ) -> FocusAfterMove {
+        if hasWindowInSource { return .sourceWindow }
+        if isMovedWindowVisible { return .stay }
+        return hasOtherVisibleWindow ? .otherWindow : .finder
+    }
+
     enum Move: Equatable {
         /// 何もしない（もうそのワークスペースにある）。
         case nothing

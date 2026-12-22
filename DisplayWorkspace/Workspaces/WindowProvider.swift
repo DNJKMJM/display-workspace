@@ -119,6 +119,22 @@ enum WindowProvider {
         value(of: window.element, kAXMinimizedAttribute) ?? false
     }
 
+    /// 今、全画面表示か。
+    static func isFullScreen(_ window: WindowRef) -> Bool {
+        value(of: window.element, "AXFullScreen") ?? false
+    }
+
+    /// ウィンドウが、まだあるか（閉じられると、何も読めなくなる）。
+    static func exists(_ window: WindowRef) -> Bool {
+        let role: String? = value(of: window.element, kAXRoleAttribute)
+        return role != nil
+    }
+
+    /// 最後にマウスでドラッグしてからの秒数。
+    static func secondsSinceLastDrag() -> TimeInterval {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDragged)
+    }
+
     /// 画面に出ているウィンドウの、持ち主のアプリと位置・大きさ。手前にあるものが先。
     /// ウィンドウの名前や中身は読まない（画面収録の許可は要らない）。
     static func frontToBack() -> [(pid: pid_t, frame: CGRect)] {
