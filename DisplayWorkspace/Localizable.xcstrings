@@ -1275,6 +1275,59 @@
         }
       }
     },
+    "In Workspace %@" : {
+      "comment" : "画面の中央に短く出す知らせ。%@ はワークスペースの番号。設定が「何もしない」で、選んだアプリのウィンドウがどの画面にも出ていないとき",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワークスペース %@ にあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 공간 %@에 있음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在工作区 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在工作區 %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el espacio de trabajo %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans l’espace de travail %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Arbeitsbereich %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No espaço de trabalho %@"
+          }
+        }
+      }
+    },
     "Keyboard Shortcuts" : {
       "comment" : "設定の見出し",
       "localizations" : {

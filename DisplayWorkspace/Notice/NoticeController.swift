@@ -73,6 +73,8 @@ final class NoticeController {
             String(localized: "Unpinned")
         case .moved(let workspace):
             String(localized: "Moved to Workspace \(WorkspaceLayout.name(of: workspace))")
+        case .located(let workspace):
+            String(localized: "In Workspace \(WorkspaceLayout.name(of: workspace))")
         }
     }
 
@@ -81,6 +83,7 @@ final class NoticeController {
         case .pinned: "pin.fill"
         case .unpinned: "pin.slash"
         case .moved: "arrow.right.square"
+        case .located: "macwindow"
         }
     }
 }

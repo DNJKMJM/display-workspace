@@ -51,6 +51,8 @@ final class WorkspaceStore {
         case unpinned
         /// そのワークスペースへ移した。
         case moved(Int)
+        /// 選んだアプリのウィンドウは、そのワークスペースにある（設定が「何もしない」のとき）。
+        case located(Int)
     }
 
     /// 知らせを、その画面の中央に出す（`AppDelegate` が入れる）。
@@ -1049,7 +1051,7 @@ final class WorkspaceStore {
     /// 切り替えたときと同じように、そのアプリのウィンドウをマウスがある画面へ持ってくる。
     private func reselectFrontmostApplicationIfUnchanged(fromDock: Bool) {
         pendingReselect?.cancel()
-        guard isTrusted, settings.selectionMode != .off else { return }
+        guard isTrusted else { return }
         let count = activationCount
         pendingReselect = Task { [weak self] in
             try? await Task.sleep(for: Self.reselectDelay)
@@ -1119,7 +1121,10 @@ final class WorkspaceStore {
         // オフなら、選んだだけでは何も動かさない（しまってあるものも、そのワークスペースに残す。一覧も出さない）。
         guard settings.selectionMode != .off else {
             sync()
-            useVisibleWindowIfHidden(pid: pid)
+            // 見えているウィンドウが 1 枚も無ければ、どのワークスペースにあるかを知らせる。
+            if let workspace = useVisibleWindowIfHidden(pid: pid), let display = screenUnderMouse() ?? screens().first {
+                presentNotice?(.located(workspace), display.id)
+            }
             return
         }
         // ⌘Tab で選んだアプリにウィンドウが 2 枚以上あれば、どれを使うかを選んでもらう。
@@ -1171,8 +1176,13 @@ final class WorkspaceStore {
 
     /// アプリの「使うウィンドウ」がしまってあるなら、見えているウィンドウのうち、いちばん手前のものに替える
     /// （オフのとき用。見えないウィンドウにキー入力が届くのを防ぐ）。マウスがある画面のものを先に選ぶ。
-    private func useVisibleWindowIfHidden(pid: pid_t) {
-        guard let focused = WindowProvider.focusedWindow(pid: pid), windows[focused]?.parked != nil else { return }
+    ///
+    /// - Returns: 見えているウィンドウが 1 枚も無いときの、使うウィンドウのワークスペース（知らせる用）。
+    @discardableResult
+    private func useVisibleWindowIfHidden(pid: pid_t) -> Int? {
+        guard let focused = WindowProvider.focusedWindow(pid: pid), let hidden = windows[focused],
+              hidden.parked != nil
+        else { return nil }
         let all = screens()
         let bounds = all.map(\.bounds)
         let underMouse = screenUnderMouse()?.id
@@ -1191,8 +1201,11 @@ final class WorkspaceStore {
         if candidates.isEmpty { candidates = elsewhere }
         guard let index = WindowTracking.frontmostIndex(
             of: candidates.map { ($0.window.pid, $0.frame) }, inOrder: WindowProvider.frontToBack()
-        ) else { return }
+        ) else {
+            return WindowTracking.workspaceToAnnounce(hiddenWorkspace: hidden.workspace, hasVisibleWindow: false)
+        }
         WindowProvider.raise(candidates[index].window)
+        return WindowTracking.workspaceToAnnounce(hiddenWorkspace: hidden.workspace, hasVisibleWindow: true)
     }
 
     /// しまってあるウィンドウを、すべて画面内に戻す。アプリの終了時に呼ぶ。

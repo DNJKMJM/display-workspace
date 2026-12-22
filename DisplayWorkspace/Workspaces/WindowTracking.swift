@@ -28,6 +28,17 @@ nonisolated enum WindowTracking {
         return isSettling ? .putBack : .adopt(visibleHere)
     }
 
+    /// 設定が「何もしない」のときに、選んだアプリのウィンドウがあるワークスペースを知らせるか。
+    ///
+    /// そのアプリのウィンドウが 1 枚でも見えていれば、それを使えるので知らせない。
+    ///
+    /// - Parameters:
+    ///   - hiddenWorkspace: アプリの「使うウィンドウ」がしまってあるときの、そのワークスペース。
+    ///   - hasVisibleWindow: そのアプリのウィンドウが、どれかの画面に見えているか。
+    static func workspaceToAnnounce(hiddenWorkspace: Int?, hasVisibleWindow: Bool) -> Int? {
+        hasVisibleWindow ? nil : hiddenWorkspace
+    }
+
     /// 「移す」ショートカットで、使っているウィンドウをどうするか。
     enum Move: Equatable {
         /// 何もしない（もうそのワークスペースにある）。

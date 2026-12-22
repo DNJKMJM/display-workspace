@@ -122,4 +122,10 @@ struct WindowTrackingTests {
         #expect(WindowTracking.move(from: 0, to: 2, isPinned: false) == .move)
         #expect(WindowTracking.move(from: 2, to: 2, isPinned: false) == .nothing)
     }
+
+    @Test func whereaboutsAreAnnouncedOnlyWhenNoWindowOfTheAppIsVisible() {
+        #expect(WindowTracking.workspaceToAnnounce(hiddenWorkspace: 2, hasVisibleWindow: false) == 2)
+        #expect(WindowTracking.workspaceToAnnounce(hiddenWorkspace: 2, hasVisibleWindow: true) == nil)
+        #expect(WindowTracking.workspaceToAnnounce(hiddenWorkspace: nil, hasVisibleWindow: false) == nil)
+    }
 }
