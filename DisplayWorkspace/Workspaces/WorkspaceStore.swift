@@ -26,7 +26,37 @@ final class WorkspaceStore {
         /// 入っているワークスペース。最小化しているなどで分からなければ nil。
         let workspace: Int?
         let isMinimized: Bool
+        /// 固定してあるか。
+        let isPinned: Bool
     }
+
+    /// 固定してあるウィンドウ 1 枚分（パネルの一覧に出す）。
+    struct PinnedWindow: Identifiable {
+        /// 一覧の何行目か（0 始まり）。
+        let id: Int
+        let pid: pid_t
+        /// ウィンドウの名前。名前が無ければ nil。
+        let title: String?
+        let workspace: Int
+        fileprivate let window: WindowRef
+    }
+
+    /// 固定してあるウィンドウ。パネルを開くとき・固定を変えたときに作り直す。
+    private(set) var pinnedWindows: [PinnedWindow] = []
+
+    /// 画面の中央に短く出す知らせ。
+    enum Notice: Equatable {
+        /// 固定した・固定してある（番号はワークスペース）。
+        case pinned(Int)
+        case unpinned
+        /// そのワークスペースへ移した。
+        case moved(Int)
+        /// 選んだアプリのウィンドウは、そのワークスペースにある（設定が「何もしない」のとき）。
+        case located(Int)
+    }
+
+    /// 知らせを、その画面の中央に出す（`AppDelegate` が入れる）。
+    @ObservationIgnored var presentNotice: ((Notice, CGDirectDisplayID) -> Void)?
 
     /// 「使うウィンドウを選ぶ一覧」を出す（`AppDelegate` が入れる）。
     /// 引数は、アプリ・一覧の中身・出す画面・選ばれた行を受け取る処理（選ばずに閉じたら nil）。
@@ -38,6 +68,8 @@ final class WorkspaceStore {
         var workspace: Int
         /// しまっている間だけ入る: しまう前の位置と大きさ、そのときウィンドウがあった画面。
         var parked: (frame: CGRect, source: CGRect)?
+        /// 固定してある（選んでも、別のワークスペースへ移さない）。
+        var isPinned = false
     }
 
     /// ワークスペースを出せる画面 1 台分。
@@ -55,6 +87,10 @@ final class WorkspaceStore {
     @ObservationIgnored private var pendingWindowSync: Task<Void, Never>?
     /// 最小化されているウィンドウ。
     @ObservationIgnored private var minimized: Set<WindowRef> = []
+    /// 固定したまま最小化されたウィンドウと、固定先のワークスペース。最小化を解いたら、そこへ戻す。
+    @ObservationIgnored private var pinnedMinimized: [WindowRef: Int] = [:]
+    /// 最小化から戻ってきた固定ウィンドウのうち、いま固定先へ戻している最中のもの（調べ直しで記録を変えない）。
+    @ObservationIgnored private var returningPinned: Set<WindowRef> = []
     @ObservationIgnored private var mouseMonitor: Any?
     @ObservationIgnored private var pendingRestore: Task<Void, Never>?
     @ObservationIgnored private var keyMonitors: [Any] = []
@@ -88,6 +124,20 @@ final class WorkspaceStore {
     @ObservationIgnored private var pendingNewWindows: [WindowRef: CGDirectDisplayID] = [:]
     /// ウィンドウが開いた知らせから、調べ直すまで待つ時間（開いた直後は、位置がまだ決まっていない）。
     private static let windowSyncDelay: Duration = .milliseconds(300)
+    /// スリープの前後と解除の直後は、この時刻まで、見つけた場所でウィンドウを記録し直さない。
+    @ObservationIgnored private var settlingUntil: Date?
+    /// 最後に前面に来たアプリと、その時刻。しまってあるウィンドウを持つアプリのときだけ入る。
+    @ObservationIgnored private var lastActivation: (pid: pid_t, date: Date)?
+    @ObservationIgnored private var pendingActivationPasses: Task<Void, Never>?
+    /// 前面に来たあと、引き戻されたウィンドウをしまい直すタイミング（前の回からの間隔。合計 2 秒）。
+    private static let activationPasses: [Duration] = [.milliseconds(300), .milliseconds(700), .seconds(1)]
+    /// スリープに入る直前の、見えていたウィンドウの位置と大きさ。
+    @ObservationIgnored private var framesBeforeSleep: [WindowRef: CGRect] = [:]
+    @ObservationIgnored private var pendingWake: Task<Void, Never>?
+    @ObservationIgnored private var sleepObservers: [NSObjectProtocol] = []
+    /// スリープを解除してから、ウィンドウを元のワークスペースへ戻し直す間隔（合わせて 10 秒）。
+    /// macOS がウィンドウを引き戻すのが解除の少しあとになることがあるので、何度か繰り返す。
+    private static let wakePasses: [Duration] = [.milliseconds(500), .milliseconds(1500), .seconds(3), .seconds(5)]
     /// パネルを開いている間、許可が出たかを見に行く間隔。
     private static let trustPollInterval: Duration = .seconds(1)
 
@@ -115,6 +165,7 @@ final class WorkspaceStore {
                 guard let self else { return }
                 self.activationCount += 1
                 guard let pid else { return }
+                self.applicationWasActivated(pid: pid)
                 // 「直後」は、最初に前面に来たアプリ 1 つで使い切る（続けて別のアプリのウィンドウを
                 // クリックしたときに、それまで Dock・⌘Tab で選んだものとして扱わないように）。
                 if self.wasDockJustClicked {
@@ -139,9 +190,24 @@ final class WorkspaceStore {
         watcher.onMinimized = { [weak self] window, isMinimized in
             if isMinimized {
                 self?.minimized.insert(window)
+                // 固定したウィンドウなら、固定先を覚える（下の調べ直しの中で）。
+                if self?.windows[window]?.isPinned == true { self?.sync() }
             } else {
                 self?.minimized.remove(window)
+                // 固定したウィンドウなら、すぐ固定先へ戻す。
+                if self?.pinnedMinimized[window] != nil { self?.sync() }
             }
+        }
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+            sleepObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.systemWillSleep() }
+            })
+        }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            sleepObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.systemDidWake() }
+            })
         }
         refreshTrust()
     }
@@ -189,6 +255,7 @@ final class WorkspaceStore {
     func panelWillOpen() {
         refreshTrust()
         sync()
+        refreshPinnedWindows()
     }
 
     /// パネルを開いたときに呼ぶ。
@@ -246,9 +313,17 @@ final class WorkspaceStore {
     }
 
     /// ワークスペースを、マウスがある画面に出す（ショートカット用）。
+    ///
+    /// すでにどれかの画面に出ているワークスペースなら、画面の中身は入れ替えずに、
+    /// そのワークスペースのいちばん手前のウィンドウを、使うウィンドウにする。
     func showOnDisplayUnderMouse(_ workspace: Int) {
         refreshTrust()
         guard isTrusted, (0..<layout.count).contains(workspace) else { return }
+        if layout.display(showing: workspace) != nil {
+            sync()
+            activateFrontWindow(of: workspace)
+            return
+        }
         let all = screens()
         let target = WindowProvider.mouseLocation()
             .flatMap { WindowPlacement.index(containing: $0, in: all.map(\.bounds)) }
@@ -266,6 +341,9 @@ final class WorkspaceStore {
             sync()
             for (window, tracked) in windows where tracked.workspace >= count {
                 windows[window]?.workspace = count - 1
+            }
+            for (window, workspace) in pinnedMinimized where workspace >= count {
+                pinnedMinimized[window] = count - 1
             }
         }
         layout.setCount(count)
@@ -310,14 +388,27 @@ final class WorkspaceStore {
         let fallback = all.first { $0.id == displayStore.displays.first(where: \.isMain)?.id } ?? all[0]
 
         var latest: [WindowRef: Tracked] = [:]
+        var returned: [(window: WindowRef, workspace: Int, screen: Screen?)] = []
         for window in WindowProvider.windows() {
             guard let frame = WindowProvider.frame(of: window) else { continue }
             let screen = WindowPlacement.index(ofDisplayContaining: frame, in: bounds).map { all[$0] }
 
-            if var tracked = windows[window] {
+            if let tracked = windows[window], returningPinned.contains(window) {
+                latest[window] = tracked
+            } else if windows[window] == nil, let workspace = pinnedMinimized[window],
+                      (0..<layout.count).contains(workspace) {
+                // 固定したまま最小化してあったウィンドウが戻ってきた。出てきた画面ではなく、固定先に入れる。
+                latest[window] = Tracked(workspace: workspace, isPinned: true)
+                returned.append((window, workspace, screen))
+            } else if var tracked = windows[window] {
                 // 画面の中に見えているなら、その画面に出ているワークスペースのウィンドウとして扱う
                 // （手で動かされた・しまってあったのを macOS やアプリが戻した）。
-                if let screen, let visible = layout.visible[screen.id] {
+                // スリープの前後は、macOS が勝手に動かしたものなので、記録を変えない（あとで戻す）。
+                let found = WindowTracking.resolve(
+                    workspace: tracked.workspace, visibleHere: screen.flatMap { layout.visible[$0.id] },
+                    isSettling: isSettling || holdsRecordAfterActivation(window, isParked: tracked.parked != nil)
+                )
+                if case .adopt(let visible) = found {
                     tracked.workspace = visible
                     tracked.parked = nil
                 }
@@ -343,7 +434,75 @@ final class WorkspaceStore {
                 latest[window] = tracked
             }
         }
+        // 固定したウィンドウが最小化された。記録は消えるので、固定先だけ覚えておく。
+        for (window, tracked) in windows
+        where latest[window] == nil && tracked.isPinned && WindowProvider.isMinimized(window) {
+            pinnedMinimized[window] = tracked.workspace
+        }
         windows = latest
+
+        guard !pinnedMinimized.isEmpty else { return }
+        for item in returned {
+            pinnedMinimized[item.window] = nil
+        }
+        // 最小化したまま閉じられたものは忘れる。
+        pinnedMinimized = pinnedMinimized.filter { WindowProvider.isMinimized($0.key) }
+        for item in returned {
+            pinnedWindowDidReturn(item.window, workspace: item.workspace, screen: item.screen)
+        }
+        refreshPinnedWindows()
+    }
+
+    /// 固定したまま最小化してあったウィンドウが、画面に戻ってきた。固定先のワークスペースで見せる。
+    ///
+    /// 固定先がどれかの画面に出ていれば、その画面へ移す。出ていなければ、設定に合わせて、
+    /// 固定先を戻ってきた画面に出す（切り替える）か、ウィンドウをしまって固定先を知らせる（持ってくる）か、
+    /// 何も知らせずにしまう（オフ）。
+    private func pinnedWindowDidReturn(_ window: WindowRef, workspace: Int, screen: Screen?) {
+        let all = screens()
+        let selection = WindowTracking.selection(
+            workspace: workspace, isPinned: true,
+            isWorkspaceVisible: layout.display(showing: workspace) != nil, mode: settings.selectionMode
+        )
+        switch selection {
+        case .nothing:
+            // 固定先がどの画面にも出ていない（設定がオフ）。何も知らせずに、固定先へしまう。
+            guard let id = layout.display(showing: workspace) else { return applyLayout() }
+            guard id != screen?.id,
+                  let target = all.first(where: { $0.id == id }), let frame = WindowProvider.frame(of: window)
+            else { return }
+            WindowProvider.setFrame(WindowPlacement.place(frame, from: screen?.bounds, into: target.bounds), of: window)
+        case .showWorkspace:
+            guard let screen, let display = displayStore.displays.first(where: { $0.id == screen.id }) else {
+                return applyLayout()
+            }
+            returningPinned.insert(window)
+            show(workspace, on: display)
+            returningPinned.remove(window)
+        case .notify:
+            applyLayout()
+            if let id = screen?.id ?? all.first?.id {
+                presentNotice?(.pinned(workspace), id)
+            }
+        case .bringWindow:
+            break
+        }
+    }
+
+    /// 最小化してある固定ウィンドウを、いま戻さずに、固定先を知らせるだけにするか。
+    ///
+    /// 設定が「持ってくる」で、固定先がどの画面にも出ていないとき（戻すと、出てきてすぐしまわれる）。
+    private func notifiesInsteadOfRestoring(_ window: WindowRef) -> Bool {
+        guard let workspace = pinnedMinimized[window] else { return false }
+        let selection = WindowTracking.selection(
+            workspace: workspace, isPinned: true,
+            isWorkspaceVisible: layout.display(showing: workspace) != nil, mode: settings.selectionMode
+        )
+        guard case .notify = selection else { return false }
+        if let id = screenUnderMouse()?.id ?? screens().first?.id {
+            presentNotice?(.pinned(workspace), id)
+        }
+        return true
     }
 
     /// 記録に合わせて、ウィンドウを出す・しまう。
@@ -431,7 +590,8 @@ final class WorkspaceStore {
         let all = screens()
         let bounds = all.map(\.bounds)
         for (window, id) in pending {
-            guard let tracked = windows[window], tracked.parked == nil,
+            // 固定したウィンドウ（最小化から戻ってきたもの）は、固定先に置いたままにする。
+            guard let tracked = windows[window], tracked.parked == nil, !tracked.isPinned,
                   let target = all.first(where: { $0.id == id }), let visible = layout.visible[id],
                   let frame = WindowProvider.frame(of: window),
                   let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
@@ -440,7 +600,7 @@ final class WorkspaceStore {
             WindowProvider.setFrame(
                 WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
             )
-            windows[window] = Tracked(workspace: visible)
+            windows[window]?.workspace = visible
         }
     }
 
@@ -562,7 +722,8 @@ final class WorkspaceStore {
             WindowCandidate(
                 title: WindowProvider.title(of: window),
                 workspace: windows[window]?.workspace,
-                isMinimized: WindowProvider.isMinimized(window)
+                isMinimized: WindowProvider.isMinimized(window),
+                isPinned: windows[window]?.isPinned ?? false
             )
         }
         pendingRestore?.cancel()
@@ -587,8 +748,12 @@ final class WorkspaceStore {
         let bounds = all.map(\.bounds)
         guard let target = all.first(where: { $0.id == displayID }) ?? all.first else { return }
         if WindowProvider.isMinimized(window) {
+            if notifiesInsteadOfRestoring(window) { return }
             // Dock に入っているうちに戻り先を移してから、最小化を解く（出てから動かすと飛んで見える）。
-            if let frame = WindowProvider.frame(of: window) {
+            // 固定したウィンドウは移さない（戻ってきたら、固定先で見せる）。
+            // 「切り替える」では、戻り先も移さない（最小化した画面に、そのまま戻す）。
+            if settings.selectionMode == .bring, pinnedMinimized[window] == nil,
+               let frame = WindowProvider.frame(of: window) {
                 let current = WindowPlacement.index(ofDisplayContaining: frame, in: bounds)
                 if current.map({ all[$0].id }) != target.id {
                     WindowProvider.setFrame(
@@ -612,10 +777,36 @@ final class WorkspaceStore {
             .map { all[$0] }
     }
 
-    /// ウィンドウを、その画面に出ているワークスペースへ持ってくる。
-    /// しまってあるなら出し、別の画面に見えているなら移す。すでにその画面にあるなら何もしない。
+    /// 選ばれたウィンドウを、設定（持ってくる・切り替える・オフ）に合わせて、その画面で使えるようにする。
+    ///
+    /// - 持ってくる: 固定していないウィンドウは、その画面に出ているワークスペースへ持ってくる（しまってあるなら
+    ///   出し、別の画面に見えているなら移す）。固定したウィンドウは動かさず、固定先を知らせる
+    /// - 切り替える: ウィンドウは動かさず、そのワークスペースをこの画面に出す
+    /// - オフ: 何もしない
+    ///
+    /// 「持ってくる」の固定していないウィンドウのほかは、そのワークスペースがすでにどれかの画面に出ていれば、
+    /// 何もしない。
     private func bring(_ window: WindowRef, to target: Screen) {
         guard let tracked = windows[window], let visible = layout.visible[target.id] else { return }
+        let selection = WindowTracking.selection(
+            workspace: tracked.workspace, isPinned: tracked.isPinned,
+            isWorkspaceVisible: layout.display(showing: tracked.workspace) != nil,
+            mode: settings.selectionMode
+        )
+        switch selection {
+        case .nothing:
+            return
+        case .showWorkspace(let workspace):
+            if let display = displayStore.displays.first(where: { $0.id == target.id }) {
+                show(workspace, on: display)
+            }
+            return
+        case .notify(let workspace):
+            presentNotice?(.pinned(workspace), target.id)
+            return
+        case .bringWindow:
+            break
+        }
         let all = screens()
         let bounds = all.map(\.bounds)
         if let parked = tracked.parked, layout.display(showing: tracked.workspace) == nil {
@@ -631,6 +822,200 @@ final class WorkspaceStore {
                 WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
             )
             windows[window] = Tracked(workspace: visible)
+        }
+    }
+
+    // MARK: - 使っているウィンドウを移す・固定する
+
+    /// いま前面にあるアプリの、使っているウィンドウ（最小化・全画面表示のものは扱わない）。
+    private func windowInUse() -> WindowRef? {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+              pid != ProcessInfo.processInfo.processIdentifier
+        else { return nil }
+        return WindowProvider.focusedWindow(pid: pid)
+    }
+
+    /// 使っているウィンドウを、そのワークスペースへ移す（ショートカット用）。
+    ///
+    /// 移す先がどれかの画面に出ていれば、その画面へ移す。どの画面にも出ていなければ、しまう。
+    /// 固定したウィンドウは、移した先のワークスペースに固定されたままになる。
+    ///
+    /// 移した先は、使う場所にしない。元のワークスペースに残っている、いちばん手前のウィンドウを、
+    /// 使うウィンドウにする（移したウィンドウにキー入力が届いたままにしない）。
+    func moveWindowInUse(to workspace: Int) {
+        refreshTrust()
+        guard isTrusted, (0..<layout.count).contains(workspace), let window = windowInUse() else { return }
+        sync()
+        guard var tracked = windows[window] else { return }
+        switch WindowTracking.move(from: tracked.workspace, to: workspace, isPinned: tracked.isPinned) {
+        case .nothing:
+            return
+        case .notifyPinned(let pinned):
+            // 固定したウィンドウは移さない。固定先を知らせる。
+            if let display = screenUnderMouse() ?? screens().first {
+                presentNotice?(.pinned(pinned), display.id)
+            }
+            return
+        case .move:
+            break
+        }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        guard !all.isEmpty else { return }
+        let frame = WindowProvider.frame(of: window)
+        let current = frame.flatMap { WindowPlacement.index(ofDisplayContaining: $0, in: bounds) }
+
+        if let id = layout.display(showing: workspace), let target = all.first(where: { $0.id == id }) {
+            if let parked = tracked.parked {
+                WindowProvider.setFrame(
+                    WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window
+                )
+            } else if let frame {
+                WindowProvider.setFrame(
+                    WindowPlacement.place(frame, from: current.map { bounds[$0] }, into: target.bounds), of: window
+                )
+            }
+            tracked.parked = nil
+        } else if tracked.parked == nil, let frame {
+            let home = current.map { all[$0] } ?? all[0]
+            tracked.parked = (frame, home.bounds)
+            WindowProvider.setOrigin(
+                WindowPlacement.parkedOrigin(
+                    size: frame.size, on: home.bounds, others: bounds.filter { $0 != home.bounds }
+                ),
+                of: window
+            )
+        }
+        let source = tracked.workspace
+        tracked.workspace = workspace
+        windows[window] = tracked
+        refreshPinnedWindows()
+        if layout.display(showing: source) != nil {
+            activateFrontWindow(of: source, excluding: window)
+        }
+        if let display = screenUnderMouse() ?? all.first {
+            presentNotice?(.moved(workspace), display.id)
+        }
+    }
+
+    /// そのワークスペースの、画面に出ているウィンドウのうち、いちばん手前のものを、使うウィンドウにする。
+    /// ウィンドウが 1 枚も無ければ、何もしない。
+    private func activateFrontWindow(of workspace: Int, excluding excluded: WindowRef? = nil) {
+        let candidates: [(window: WindowRef, frame: CGRect)] = windows.compactMap { window, tracked in
+            guard tracked.workspace == workspace, tracked.parked == nil, window != excluded,
+                  let frame = WindowProvider.frame(of: window)
+            else { return nil }
+            return (window, frame)
+        }
+        guard let index = WindowTracking.frontmostIndex(
+            of: candidates.map { ($0.window.pid, $0.frame) }, inOrder: WindowProvider.frontToBack()
+        ) else { return }
+        let window = candidates[index].window
+        WindowProvider.raise(window)
+        NSRunningApplication(processIdentifier: window.pid)?.activate()
+    }
+
+    /// 使っているウィンドウの固定を付ける・外す（ショートカット用）。
+    func togglePinOfWindowInUse() {
+        refreshTrust()
+        guard isTrusted, let window = windowInUse() else { return }
+        sync()
+        guard let tracked = windows[window] else { return }
+        windows[window]?.isPinned = !tracked.isPinned
+        refreshPinnedWindows()
+        if let display = screenUnderMouse() ?? screens().first {
+            presentNotice?(tracked.isPinned ? .unpinned : .pinned(tracked.workspace), display.id)
+        }
+    }
+
+    /// 固定を外す（パネルの一覧用）。
+    func unpin(_ pinned: PinnedWindow) {
+        windows[pinned.window]?.isPinned = false
+        pinnedMinimized[pinned.window] = nil
+        refreshPinnedWindows()
+    }
+
+    /// 固定してあるウィンドウの一覧を作り直す。並びは、ワークスペースの番号・アプリ・名前の順。
+    private func refreshPinnedWindows() {
+        let shown = windows.filter(\.value.isPinned).map { (window: $0.key, workspace: $0.value.workspace) }
+        let rows = (shown + pinnedMinimized.map { (window: $0.key, workspace: $0.value) }).map { item in
+            (window: item.window, workspace: item.workspace, title: WindowProvider.title(of: item.window))
+        }
+        .sorted { ($0.workspace, $0.window.pid, $0.title ?? "") < ($1.workspace, $1.window.pid, $1.title ?? "") }
+        pinnedWindows = rows.enumerated().map { index, row in
+            PinnedWindow(id: index, pid: row.window.pid, title: row.title, workspace: row.workspace, window: row.window)
+        }
+    }
+
+    // MARK: - スリープ
+
+    /// スリープの前後か、解除の直後か。
+    private var isSettling: Bool {
+        settlingUntil.map { Date() < $0 } ?? false
+    }
+
+    /// Mac か画面がスリープに入る。
+    ///
+    /// スリープの前後に、macOS は、しまってあるウィンドウを画面の中へ引き戻したり、ウィンドウを別の画面へ
+    /// 寄せたりする。解除して落ち着くまで、見つけた場所でウィンドウを記録し直すのを止める。
+    private func systemWillSleep() {
+        guard isTrusted else { return }
+        pendingWake?.cancel()
+        if !isSettling {
+            sync()
+            framesBeforeSleep = [:]
+            for (window, tracked) in windows where tracked.parked == nil {
+                framesBeforeSleep[window] = WindowProvider.frame(of: window)
+            }
+        }
+        settlingUntil = .distantFuture
+    }
+
+    /// Mac か画面がスリープから戻った。ウィンドウを、スリープの前のワークスペースへ戻し直す。
+    private func systemDidWake() {
+        guard isTrusted else { return }
+        settlingUntil = Date().addingTimeInterval(60)
+        pendingWake?.cancel()
+        pendingWake = Task { [weak self] in
+            for delay in Self.wakePasses {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self else { return }
+                self.putWindowsBackAfterWake()
+            }
+            guard let self else { return }
+            self.settlingUntil = nil
+            self.framesBeforeSleep = [:]
+            self.sync()
+        }
+    }
+
+    /// スリープの前のワークスペースへ、ウィンドウを戻す。
+    ///
+    /// - しまってあったのに画面の中へ引き戻されたウィンドウは、しまい直す
+    /// - 出ているワークスペースのウィンドウが別の画面へ寄せられていたら、そのワークスペースの画面へ戻す
+    ///   （スリープの前の位置が分かれば、その位置へ）
+    private func putWindowsBackAfterWake() {
+        guard isTrusted else { return }
+        reconcileLayout()
+        sync()
+        applyLayout(reparking: true)
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        for (window, tracked) in windows where tracked.parked == nil {
+            guard let id = layout.display(showing: tracked.workspace),
+                  let target = all.first(where: { $0.id == id }),
+                  let frame = WindowProvider.frame(of: window),
+                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
+                  all[index].id != id
+            else { continue }
+            if let before = framesBeforeSleep[window],
+               WindowPlacement.index(ofDisplayContaining: before, in: bounds).map({ all[$0].id }) == id {
+                WindowProvider.setFrame(before, of: window)
+            } else {
+                WindowProvider.setFrame(
+                    WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
+                )
+            }
         }
     }
 
@@ -666,8 +1051,7 @@ final class WorkspaceStore {
     /// 切り替えたときと同じように、そのアプリのウィンドウをマウスがある画面へ持ってくる。
     private func reselectFrontmostApplicationIfUnchanged(fromDock: Bool) {
         pendingReselect?.cancel()
-        guard isTrusted, fromDock || settings.movesOnCommandTab || settings.choosesWindowAfterCommandTab
-        else { return }
+        guard isTrusted else { return }
         let count = activationCount
         pendingReselect = Task { [weak self] in
             try? await Task.sleep(for: Self.reselectDelay)
@@ -689,13 +1073,15 @@ final class WorkspaceStore {
     /// Dock から出てくる動きは、ウィンドウの戻り先へ向かう。出てきてから別の画面へ動かすと飛んで見える
     /// ので、Dock をクリックするためにボタンが押された時点で、Dock に入っているうちに移しておく。
     private func moveMinimizedWindowsUnderMouse() {
-        guard isTrusted, !minimized.isEmpty else { return }
+        // 持ってくる設定のときだけ。「切り替える」「オフ」では、最小化した画面に、そのまま戻す。
+        guard isTrusted, settings.selectionMode == .bring, !minimized.isEmpty else { return }
         let all = screens()
         let bounds = all.map(\.bounds)
         guard let index = WindowProvider.mouseLocation()
             .flatMap({ WindowPlacement.index(containing: $0, in: bounds) })
         else { return }
-        for window in minimized {
+        // 固定したウィンドウの戻り先は移さない。
+        for window in minimized where pinnedMinimized[window] == nil {
             guard WindowProvider.isMinimized(window), let frame = WindowProvider.frame(of: window) else {
                 // 閉じられた・知らないうちに戻っていた。見えているウィンドウは動かさない。
                 minimized.remove(window)
@@ -720,33 +1106,106 @@ final class WorkspaceStore {
                   !WindowProvider.hasOpenWindow(pid: pid),
                   let window = WindowProvider.minimizedWindows(pid: pid).first
             else { return }
+            if self.notifiesInsteadOfRestoring(window) { return }
             self.minimized.insert(window)
             self.moveMinimizedWindowsUnderMouse()
             WindowProvider.restore(window)
         }
     }
 
-    /// アプリが前面に来た（⌘Tab・Dock のクリックなど）。
-    /// 設定がオンなら、使っているウィンドウをマウスがある画面へ持ってくる（しまわれていたら出す）。
-    ///
-    /// Dock で選んだときは常に持ってくる。それ以外（⌘Tab など）は、設定がオンのときだけ。
+    /// アプリが選ばれて前面に来た（⌘Tab・Dock のクリック）。
+    /// 設定に合わせて、使っているウィンドウを持ってくるか、そのワークスペースを出すか、何もしない。
     private func applicationDidActivate(pid: pid_t, fromDock: Bool) {
         guard pid != ProcessInfo.processInfo.processIdentifier else { return }
         guard isTrusted else { return }
-        // ⌘Tab で選んだアプリにウィンドウが 2 枚以上あれば、どれを使うかを選んでもらう（設定がオンのとき）。
-        if !fromDock, settings.choosesWindowAfterCommandTab, offerWindowChoice(pid: pid) { return }
-        // オフなら、選んだだけではウィンドウを動かさない（しまってあるものも、そのワークスペースに残す）。
-        guard fromDock || settings.movesOnCommandTab else {
+        // オフなら、選んだだけでは何も動かさない（しまってあるものも、そのワークスペースに残す。一覧も出さない）。
+        guard settings.selectionMode != .off else {
             sync()
+            // 見えているウィンドウが 1 枚も無ければ、どのワークスペースにあるかを知らせる。
+            if let workspace = useVisibleWindowIfHidden(pid: pid), let display = screenUnderMouse() ?? screens().first {
+                presentNotice?(.located(workspace), display.id)
+            }
             return
         }
+        // ⌘Tab で選んだアプリにウィンドウが 2 枚以上あれば、どれを使うかを選んでもらう。
+        if !fromDock, offerWindowChoice(pid: pid) { return }
         // Dock で選んだときは、最小化したウィンドウを macOS が自分で戻す。
         if !fromDock { restoreMinimizedWindowIfNeeded(pid: pid) }
         sync()
         guard let window = WindowProvider.focusedWindow(pid: pid) else { return }
-        // しまってあるウィンドウはマウスがある画面に出し、別の画面に見えているウィンドウも持ってくる。
         guard let target = screenUnderMouse() ?? screens().first else { return }
         bring(window, to: target)
+    }
+
+    // MARK: - アプリが前面に来た直後
+
+    /// アプリが前面に来た（選んだ・ウィンドウをクリックした・ほかのアプリが呼んだ、のどれでも）。
+    ///
+    /// 前面に来たアプリの「使うウィンドウ」がしまってあると、macOS やアプリが、それを画面の中へ引き戻す
+    /// ことがある。引き戻されたウィンドウを「その画面のワークスペースのもの」として記録し直すと、選んだだけで
+    /// ウィンドウが移ってきたことになる。しばらくの間は記録を変えずに、ウィンドウのほうをしまい直す。
+    /// 持ってくる・切り替えるは、このあと記録を見て、自分で出す。
+    private func applicationWasActivated(pid: pid_t) {
+        pendingActivationPasses?.cancel()
+        guard isTrusted, windows.contains(where: { $0.key.pid == pid && $0.value.parked != nil }) else {
+            lastActivation = nil
+            return
+        }
+        lastActivation = (pid, Date())
+        pendingActivationPasses = Task { [weak self] in
+            for delay in Self.activationPasses {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self, self.isTrusted else { return }
+                self.sync()
+                self.applyLayout(reparking: true)
+                if self.settings.selectionMode == .off,
+                   NSWorkspace.shared.frontmostApplication?.processIdentifier == pid {
+                    self.useVisibleWindowIfHidden(pid: pid)
+                }
+            }
+        }
+    }
+
+    /// 前面に来たばかりのアプリの、しまってあるウィンドウか（記録を変えない間か）。
+    private func holdsRecordAfterActivation(_ window: WindowRef, isParked: Bool) -> Bool {
+        guard let lastActivation, lastActivation.pid == window.pid else { return false }
+        return WindowTracking.holdsRecord(
+            isParked: isParked, secondsSinceActivation: Date().timeIntervalSince(lastActivation.date)
+        )
+    }
+
+    /// アプリの「使うウィンドウ」がしまってあるなら、見えているウィンドウのうち、いちばん手前のものに替える
+    /// （オフのとき用。見えないウィンドウにキー入力が届くのを防ぐ）。マウスがある画面のものを先に選ぶ。
+    ///
+    /// - Returns: 見えているウィンドウが 1 枚も無いときの、使うウィンドウのワークスペース（知らせる用）。
+    @discardableResult
+    private func useVisibleWindowIfHidden(pid: pid_t) -> Int? {
+        guard let focused = WindowProvider.focusedWindow(pid: pid), let hidden = windows[focused],
+              hidden.parked != nil
+        else { return nil }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        let underMouse = screenUnderMouse()?.id
+        var candidates: [(window: WindowRef, frame: CGRect)] = []
+        var elsewhere: [(window: WindowRef, frame: CGRect)] = []
+        for (window, tracked) in windows where window.pid == pid && tracked.parked == nil {
+            guard let frame = WindowProvider.frame(of: window),
+                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds)
+            else { continue }
+            if all[index].id == underMouse {
+                candidates.append((window, frame))
+            } else {
+                elsewhere.append((window, frame))
+            }
+        }
+        if candidates.isEmpty { candidates = elsewhere }
+        guard let index = WindowTracking.frontmostIndex(
+            of: candidates.map { ($0.window.pid, $0.frame) }, inOrder: WindowProvider.frontToBack()
+        ) else {
+            return WindowTracking.workspaceToAnnounce(hiddenWorkspace: hidden.workspace, hasVisibleWindow: false)
+        }
+        WindowProvider.raise(candidates[index].window)
+        return WindowTracking.workspaceToAnnounce(hiddenWorkspace: hidden.workspace, hasVisibleWindow: true)
     }
 
     /// しまってあるウィンドウを、すべて画面内に戻す。アプリの終了時に呼ぶ。

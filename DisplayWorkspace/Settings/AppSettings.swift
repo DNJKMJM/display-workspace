@@ -10,8 +10,11 @@ final class AppSettings {
         static let lastWorkspaces = "lastWorkspaces"
         static let languageCode = "languageCode"
         static let showShortcut = "showShortcutModifiers"
-        static let movesOnCommandTab = "movesOnCommandTab"
-        static let choosesWindowAfterCommandTab = "choosesWindowAfterCommandTab"
+        static let moveShortcut = "moveShortcutModifiers"
+        static let pinShortcut = "pinShortcutModifiers"
+        static let selectionMode = "selectionMode"
+        /// 1.0.1 までの「⌘Tab で選んだアプリのウィンドウを持ってくる」。引き継ぎのために読むだけ。
+        static let legacyMovesOnCommandTab = "movesOnCommandTab"
         /// macOS が、アプリの表示言語を決めるのに読むキー。
         static let appleLanguages = "AppleLanguages"
     }
@@ -25,13 +28,14 @@ final class AppSettings {
     /// 表示言語。nil はシステムに合わせる。
     private(set) var languageCode: String?
 
-    /// 「ワークスペースを出す」ショートカットで、数字キーと一緒に押すキー。nil は使わない。
-    private(set) var showShortcut: ShortcutModifiers?
-    /// 開くウィンドウ（新しいウィンドウ・⌘Tab や Dock で選んだアプリのウィンドウ）が別の画面に出たとき、
-    /// マウスがある画面へ移す。
-    private(set) var movesOnCommandTab: Bool
-    /// ⌘Tab で選んだアプリにウィンドウが 2 枚以上あるとき、使うウィンドウを選ぶ一覧を出す。
-    private(set) var choosesWindowAfterCommandTab: Bool
+    /// 「ワークスペースを出す」ショートカットで、数字キーと一緒に押すキー。
+    private(set) var showShortcut: ShortcutModifiers
+    /// 「使っているウィンドウを移す」ショートカットで、数字キーと一緒に押すキー。
+    private(set) var moveShortcut: ShortcutModifiers
+    /// 「使っているウィンドウを固定する」ショートカットで、数字の 0 と一緒に押すキー。
+    private(set) var pinShortcut: ShortcutModifiers
+    /// アプリやウィンドウが選ばれた（⌘Tab・Dock・一覧）ときの動き。
+    private(set) var selectionMode: WindowTracking.SelectionMode
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -42,26 +46,38 @@ final class AppSettings {
         displayAliases = defaults.dictionary(forKey: Key.displayAliases) as? [String: String] ?? [:]
         lastWorkspaces = defaults.dictionary(forKey: Key.lastWorkspaces) as? [String: Int] ?? [:]
         languageCode = SettingsRules.validLanguageCode(defaults.string(forKey: Key.languageCode))
-        showShortcut = .fromStored(defaults.object(forKey: Key.showShortcut) as? Int, default: .defaultShow)
-        // 保存が無ければオン（初期値）。
-        movesOnCommandTab = defaults.object(forKey: Key.movesOnCommandTab) as? Bool ?? true
-        // 保存が無ければオフ（オンだと、⌘Tab のたびに 1 手増える）。
-        choosesWindowAfterCommandTab = defaults.bool(forKey: Key.choosesWindowAfterCommandTab)
+        let shortcuts = ShortcutModifiers.resolved(
+            show: defaults.object(forKey: Key.showShortcut) as? Int,
+            move: defaults.object(forKey: Key.moveShortcut) as? Int,
+            pin: defaults.object(forKey: Key.pinShortcut) as? Int
+        )
+        showShortcut = shortcuts.show
+        moveShortcut = shortcuts.move
+        pinShortcut = shortcuts.pin
+        selectionMode = .fromStored(
+            defaults.string(forKey: Key.selectionMode),
+            legacyMovesOnCommandTab: defaults.object(forKey: Key.legacyMovesOnCommandTab) as? Bool
+        )
     }
 
-    func setChoosesWindowAfterCommandTab(_ value: Bool) {
-        choosesWindowAfterCommandTab = value
-        defaults.set(value, forKey: Key.choosesWindowAfterCommandTab)
+    func setSelectionMode(_ value: WindowTracking.SelectionMode) {
+        selectionMode = value
+        defaults.set(value.rawValue, forKey: Key.selectionMode)
     }
 
-    func setShowShortcut(_ modifiers: ShortcutModifiers?) {
+    func setMoveShortcut(_ modifiers: ShortcutModifiers) {
+        moveShortcut = modifiers
+        defaults.set(modifiers.rawValue, forKey: Key.moveShortcut)
+    }
+
+    func setPinShortcut(_ modifiers: ShortcutModifiers) {
+        pinShortcut = modifiers
+        defaults.set(modifiers.rawValue, forKey: Key.pinShortcut)
+    }
+
+    func setShowShortcut(_ modifiers: ShortcutModifiers) {
         showShortcut = modifiers
-        defaults.set(modifiers?.rawValue ?? 0, forKey: Key.showShortcut)
-    }
-
-    func setMovesOnCommandTab(_ value: Bool) {
-        movesOnCommandTab = value
-        defaults.set(value, forKey: Key.movesOnCommandTab)
+        defaults.set(modifiers.rawValue, forKey: Key.showShortcut)
     }
 
     func setWorkspaceCount(_ value: Int) {

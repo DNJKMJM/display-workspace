@@ -5,8 +5,18 @@ import Carbon.HIToolbox
 /// 使うのは Carbon の `RegisterEventHotKey`（公開の API。アクセシビリティなどの許可は要らない）。
 /// Carbon に触るのはこのファイルだけにする。
 final class HotKeyCenter {
-    /// ショートカットが押された。番号はワークスペース（0 始まり）。
-    var onPress: ((Int) -> Void)?
+    /// ショートカットで行う動き。番号はワークスペース（0 始まり）。
+    enum Action: Equatable {
+        /// そのワークスペースを、マウスがある画面に出す。
+        case show(Int)
+        /// 使っているウィンドウを、そのワークスペースへ移す。
+        case move(Int)
+        /// 使っているウィンドウの固定を付ける・外す。
+        case togglePin
+    }
+
+    /// ショートカットが押された。
+    var onPress: ((Action) -> Void)?
 
     private var registered: [EventHotKeyRef] = []
     private var handler: EventHandlerRef?
@@ -16,6 +26,9 @@ final class HotKeyCenter {
     private static let digitKeyCodes = [
         kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7,
     ]
+    /// 登録の番号。「出す」は 0 から、「移す」は 100 から、「固定」は 200。
+    private static let moveBase: UInt32 = 100
+    private static let pinID: UInt32 = 200
 
     init() {
         var spec = EventTypeSpec(
@@ -46,32 +59,54 @@ final class HotKeyCenter {
     /// 登録をやり直す。
     /// - Parameters:
     ///   - show: 「ワークスペースを出す」の組み合わせ。nil は使わない。
+    ///   - move: 「使っているウィンドウを移す」の組み合わせ。nil は使わない。
+    ///   - pin: 「使っているウィンドウを固定する」の組み合わせ（数字の 0 と一緒に押す）。nil は使わない。
     ///   - count: ワークスペースの数。数字キーは 1 からこの数まで登録する。
-    /// - Returns: macOS に登録を断られたら true。
-    func register(show: ShortcutModifiers?, count: Int) -> Bool {
+    /// - Returns: macOS に登録を断られたものがあるか（3 つを分けて返す）。
+    func register(
+        show: ShortcutModifiers?, move: ShortcutModifiers?, pin: ShortcutModifiers?, count: Int
+    ) -> (showFailed: Bool, moveFailed: Bool, pinFailed: Bool) {
         for ref in registered {
             UnregisterEventHotKey(ref)
         }
         registered = []
-        guard let show else { return false }
-        var failed = false
+        var showFailed = false
+        var moveFailed = false
         for (index, keyCode) in Self.digitKeyCodes.prefix(count).enumerated() {
-            var ref: EventHotKeyRef?
-            let id = EventHotKeyID(signature: Self.signature, id: UInt32(index))
-            let status = RegisterEventHotKey(
-                UInt32(keyCode), Self.carbonFlags(show), id, GetApplicationEventTarget(), 0, &ref
-            )
-            if status == noErr, let ref {
-                registered.append(ref)
-            } else {
-                failed = true
+            if let show, !add(keyCode: keyCode, modifiers: show, id: UInt32(index)) {
+                showFailed = true
+            }
+            if let move, !add(keyCode: keyCode, modifiers: move, id: Self.moveBase + UInt32(index)) {
+                moveFailed = true
             }
         }
-        return failed
+        var pinFailed = false
+        if let pin, !add(keyCode: kVK_ANSI_0, modifiers: pin, id: Self.pinID) {
+            pinFailed = true
+        }
+        return (showFailed, moveFailed, pinFailed)
+    }
+
+    /// 1 つ登録する。断られたら false。
+    private func add(keyCode: Int, modifiers: ShortcutModifiers, id: UInt32) -> Bool {
+        var ref: EventHotKeyRef?
+        let hotKeyID = EventHotKeyID(signature: Self.signature, id: id)
+        let status = RegisterEventHotKey(
+            UInt32(keyCode), Self.carbonFlags(modifiers), hotKeyID, GetApplicationEventTarget(), 0, &ref
+        )
+        guard status == noErr, let ref else { return false }
+        registered.append(ref)
+        return true
     }
 
     private func pressed(_ number: UInt32) {
-        onPress?(Int(number))
+        if number == Self.pinID {
+            onPress?(.togglePin)
+        } else if number >= Self.moveBase {
+            onPress?(.move(Int(number - Self.moveBase)))
+        } else {
+            onPress?(.show(Int(number)))
+        }
     }
 
     private static func carbonFlags(_ modifiers: ShortcutModifiers) -> UInt32 {

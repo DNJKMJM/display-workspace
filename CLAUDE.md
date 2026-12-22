@@ -11,11 +11,6 @@ xcodebuild -project DisplayWorkspace.xcodeproj -scheme DisplayWorkspace -derived
 # テスト
 xcodebuild -project DisplayWorkspace.xcodeproj -scheme DisplayWorkspace -derivedDataPath build test
 
-# テストは上の簡易な署名のまま実行する（開発用の署名で実行すると、部品の数だけキーチェーンの確認画面が出る）
-
-# ビルド（開発用の署名「DisplayDeck Dev」がキーチェーンにある開発機だけ。ビルドし直してもアクセシビリティの許可が残る）
-xcodebuild -project DisplayWorkspace.xcodeproj -scheme DisplayWorkspace -derivedDataPath build build CODE_SIGN_IDENTITY="DisplayDeck Dev"
-
 # 起動（ビルド後）
 open build/Build/Products/Debug/DisplayWorkspace.app
 ```
@@ -35,5 +30,6 @@ open build/Build/Products/Debug/DisplayWorkspace.app
 
 - Xcode のプロジェクトは「フォルダと同期するグループ」を使っている。`DisplayWorkspace/` と `DisplayWorkspaceTests/` にファイルを置けば自動でビルド対象になる（`project.pbxproj` に 1 ファイルずつ足さない）
 - テストはアプリをホストにして動くので、テスト中はメニューバーにアイコンが一瞬出る
-- アクセシビリティの許可は、簡易な署名（プロジェクトの既定）でビルドし直すと無効になる（macOS が別のアプリとみなす）。開発用の署名でビルドすれば残る（上のコマンド。証明書があるかは `security find-identity -v -p codesigning` で確かめる。プロジェクトファイルの署名の設定は変えない）。簡易な署名のときは、ワークスペースを実機で確かめる前に、システム設定 → プライバシーとセキュリティ → アクセシビリティで DisplayWorkspace を一度消してから、許可し直してもらう
-- GitHub のリモートはまだ無い（公開のステップで作る）。それまでは手元で `feature/*` → `develop` にマージする
+- アクセシビリティの許可は、ビルドし直すと無効になる（署名が簡易なもので、macOS が別のアプリとみなす。開発用の署名は 2026-12-22 にキーチェーンから消したので、残す方法は無い）。ワークスペースを実機で確かめる前に、システム設定 → プライバシーとセキュリティ → アクセシビリティで DisplayWorkspace を一度消してから、許可し直してもらう。プロジェクトファイルの署名の設定は変えない
+- ビルドしたアプリを起動する前に、Releases から入れた DisplayWorkspace が動いていないかを確かめる（2 つ同時に動くと、両方がウィンドウを動かす）
+- GitHub のリポジトリは公開している。PR の本文・コミット・貼る画像に、個人の名前・メール・ホームフォルダのパスを入れない

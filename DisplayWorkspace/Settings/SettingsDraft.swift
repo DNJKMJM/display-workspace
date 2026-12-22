@@ -3,10 +3,12 @@ import Foundation
 /// 設定の画面で編集している途中の値。「適用」を押すまで、保存も反映もしない。
 nonisolated struct SettingsDraft: Equatable, Sendable {
     var workspaceCount: Int
-    var movesOnCommandTab: Bool
-    var choosesWindowAfterCommandTab: Bool
-    /// 数字キーと一緒に押すキー（`ShortcutModifiers.rawValue`）。0 は使わない。
+    var selectionMode: WindowTracking.SelectionMode
+    /// 数字キーと一緒に押すキー（`ShortcutModifiers.rawValue`）。
     var showShortcut: Int
+    var moveShortcut: Int
+    /// 数字の 0 と一緒に押すキー。
+    var pinShortcut: Int
     /// 画面の別名。キーは画面を見分ける値（`DisplayInfo.stableKey`）。
     var aliases: [String: String]
     /// 表示言語。空はシステムに合わせる。

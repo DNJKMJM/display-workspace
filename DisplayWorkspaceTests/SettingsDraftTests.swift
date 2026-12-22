@@ -4,7 +4,7 @@ import Testing
 /// 設定の「適用」「元に戻す」を押せるかどうかの判定。
 struct SettingsDraftTests {
     private let saved = SettingsDraft(
-        workspaceCount: 3, movesOnCommandTab: true, choosesWindowAfterCommandTab: false, showShortcut: 0,
+        workspaceCount: 3, selectionMode: .bring, showShortcut: 3, moveShortcut: 7, pinShortcut: 7,
         aliases: ["a": "Desk"], languageCode: "", launchesAtLogin: false
     )
 
@@ -18,11 +18,19 @@ struct SettingsDraftTests {
         #expect(draft.differs(from: saved))
 
         draft = saved
-        draft.movesOnCommandTab = false
+        draft.selectionMode = .switchWorkspace
         #expect(draft.differs(from: saved))
 
         draft = saved
-        draft.choosesWindowAfterCommandTab = true
+        draft.showShortcut = 9
+        #expect(draft.differs(from: saved))
+
+        draft = saved
+        draft.moveShortcut = 9
+        #expect(draft.differs(from: saved))
+
+        draft = saved
+        draft.pinShortcut = 9
         #expect(draft.differs(from: saved))
 
         draft = saved
