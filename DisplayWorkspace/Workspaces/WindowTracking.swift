@@ -28,6 +28,22 @@ nonisolated enum WindowTracking {
         return isSettling ? .putBack : .adopt(visibleHere)
     }
 
+    /// アプリが前面に来てから、しまってあるウィンドウの記録を変えない時間（秒）。
+    static let activationSettle: TimeInterval = 2.5
+
+    /// アプリが前面に来た直後で、しまってあるウィンドウの記録を変えない間か。
+    ///
+    /// 前面に来たアプリの「使うウィンドウ」がしまってあると、macOS やアプリが画面の中へ引き戻すことがある。
+    /// それを見つけた場所で記録し直すと、アプリを選んだだけでウィンドウが移ってきたことになる。
+    ///
+    /// - Parameters:
+    ///   - isParked: しまってあるウィンドウか。見えているウィンドウは、手で動かしたものなので、いつも記録し直す。
+    ///   - secondsSinceActivation: そのウィンドウのアプリが前面に来てからの秒数。来ていなければ nil。
+    static func holdsRecord(isParked: Bool, secondsSinceActivation: TimeInterval?) -> Bool {
+        guard isParked, let secondsSinceActivation else { return false }
+        return secondsSinceActivation < activationSettle
+    }
+
     /// 候補のうち、いちばん手前にあるウィンドウ。
     ///
     /// macOS が返す「手前から順の一覧」には、アプリと位置しか無い。同じアプリで、位置と大きさが合うものを

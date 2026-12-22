@@ -93,4 +93,23 @@ struct WindowTrackingTests {
         #expect(WindowTracking.frontmostIndex(of: [], inOrder: [(1, frame)]) == nil)
     }
 
+
+    // 再発防止: 設定が「何もしない」なのに、⌘Tab でアプリを選ぶと、しまってあったウィンドウが
+    // 今のワークスペースへ移ってきた（前面に来たときに画面の中へ引き戻されたウィンドウを、
+    // その画面のワークスペースのものとして記録し直していた）。
+    @Test func parkedWindowKeepsItsWorkspaceRightAfterItsAppIsActivated() {
+        let holds = WindowTracking.holdsRecord(isParked: true, secondsSinceActivation: 0.4)
+        #expect(holds)
+        #expect(WindowTracking.resolve(workspace: 2, visibleHere: 1, isSettling: holds) == .putBack)
+    }
+
+    @Test func visibleWindowIsStillAdoptedRightAfterItsAppIsActivated() {
+        // 見えているウィンドウを別の画面へドラッグしたときは、すぐ記録し直す。
+        #expect(!WindowTracking.holdsRecord(isParked: false, secondsSinceActivation: 0.4))
+    }
+
+    @Test func parkedWindowIsAdoptedOnceTheActivationHasSettled() {
+        #expect(!WindowTracking.holdsRecord(isParked: true, secondsSinceActivation: WindowTracking.activationSettle))
+        #expect(!WindowTracking.holdsRecord(isParked: true, secondsSinceActivation: nil))
+    }
 }

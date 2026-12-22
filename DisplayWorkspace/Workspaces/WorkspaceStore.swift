@@ -124,6 +124,11 @@ final class WorkspaceStore {
     private static let windowSyncDelay: Duration = .milliseconds(300)
     /// スリープの前後と解除の直後は、この時刻まで、見つけた場所でウィンドウを記録し直さない。
     @ObservationIgnored private var settlingUntil: Date?
+    /// 最後に前面に来たアプリと、その時刻。しまってあるウィンドウを持つアプリのときだけ入る。
+    @ObservationIgnored private var lastActivation: (pid: pid_t, date: Date)?
+    @ObservationIgnored private var pendingActivationPasses: Task<Void, Never>?
+    /// 前面に来たあと、引き戻されたウィンドウをしまい直すタイミング（前の回からの間隔。合計 2 秒）。
+    private static let activationPasses: [Duration] = [.milliseconds(300), .milliseconds(700), .seconds(1)]
     /// スリープに入る直前の、見えていたウィンドウの位置と大きさ。
     @ObservationIgnored private var framesBeforeSleep: [WindowRef: CGRect] = [:]
     @ObservationIgnored private var pendingWake: Task<Void, Never>?
@@ -158,6 +163,7 @@ final class WorkspaceStore {
                 guard let self else { return }
                 self.activationCount += 1
                 guard let pid else { return }
+                self.applicationWasActivated(pid: pid)
                 // 「直後」は、最初に前面に来たアプリ 1 つで使い切る（続けて別のアプリのウィンドウを
                 // クリックしたときに、それまで Dock・⌘Tab で選んだものとして扱わないように）。
                 if self.wasDockJustClicked {
@@ -398,7 +404,7 @@ final class WorkspaceStore {
                 // スリープの前後は、macOS が勝手に動かしたものなので、記録を変えない（あとで戻す）。
                 let found = WindowTracking.resolve(
                     workspace: tracked.workspace, visibleHere: screen.flatMap { layout.visible[$0.id] },
-                    isSettling: isSettling
+                    isSettling: isSettling || holdsRecordAfterActivation(window, isParked: tracked.parked != nil)
                 )
                 if case .adopt(let visible) = found {
                     tracked.workspace = visible
@@ -1101,6 +1107,7 @@ final class WorkspaceStore {
         // オフなら、選んだだけでは何も動かさない（しまってあるものも、そのワークスペースに残す。一覧も出さない）。
         guard settings.selectionMode != .off else {
             sync()
+            useVisibleWindowIfHidden(pid: pid)
             return
         }
         // ⌘Tab で選んだアプリにウィンドウが 2 枚以上あれば、どれを使うかを選んでもらう。
@@ -1111,6 +1118,69 @@ final class WorkspaceStore {
         guard let window = WindowProvider.focusedWindow(pid: pid) else { return }
         guard let target = screenUnderMouse() ?? screens().first else { return }
         bring(window, to: target)
+    }
+
+    // MARK: - アプリが前面に来た直後
+
+    /// アプリが前面に来た（選んだ・ウィンドウをクリックした・ほかのアプリが呼んだ、のどれでも）。
+    ///
+    /// 前面に来たアプリの「使うウィンドウ」がしまってあると、macOS やアプリが、それを画面の中へ引き戻す
+    /// ことがある。引き戻されたウィンドウを「その画面のワークスペースのもの」として記録し直すと、選んだだけで
+    /// ウィンドウが移ってきたことになる。しばらくの間は記録を変えずに、ウィンドウのほうをしまい直す。
+    /// 持ってくる・切り替えるは、このあと記録を見て、自分で出す。
+    private func applicationWasActivated(pid: pid_t) {
+        pendingActivationPasses?.cancel()
+        guard isTrusted, windows.contains(where: { $0.key.pid == pid && $0.value.parked != nil }) else {
+            lastActivation = nil
+            return
+        }
+        lastActivation = (pid, Date())
+        pendingActivationPasses = Task { [weak self] in
+            for delay in Self.activationPasses {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self, self.isTrusted else { return }
+                self.sync()
+                self.applyLayout(reparking: true)
+                if self.settings.selectionMode == .off,
+                   NSWorkspace.shared.frontmostApplication?.processIdentifier == pid {
+                    self.useVisibleWindowIfHidden(pid: pid)
+                }
+            }
+        }
+    }
+
+    /// 前面に来たばかりのアプリの、しまってあるウィンドウか（記録を変えない間か）。
+    private func holdsRecordAfterActivation(_ window: WindowRef, isParked: Bool) -> Bool {
+        guard let lastActivation, lastActivation.pid == window.pid else { return false }
+        return WindowTracking.holdsRecord(
+            isParked: isParked, secondsSinceActivation: Date().timeIntervalSince(lastActivation.date)
+        )
+    }
+
+    /// アプリの「使うウィンドウ」がしまってあるなら、見えているウィンドウのうち、いちばん手前のものに替える
+    /// （オフのとき用。見えないウィンドウにキー入力が届くのを防ぐ）。マウスがある画面のものを先に選ぶ。
+    private func useVisibleWindowIfHidden(pid: pid_t) {
+        guard let focused = WindowProvider.focusedWindow(pid: pid), windows[focused]?.parked != nil else { return }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        let underMouse = screenUnderMouse()?.id
+        var candidates: [(window: WindowRef, frame: CGRect)] = []
+        var elsewhere: [(window: WindowRef, frame: CGRect)] = []
+        for (window, tracked) in windows where window.pid == pid && tracked.parked == nil {
+            guard let frame = WindowProvider.frame(of: window),
+                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds)
+            else { continue }
+            if all[index].id == underMouse {
+                candidates.append((window, frame))
+            } else {
+                elsewhere.append((window, frame))
+            }
+        }
+        if candidates.isEmpty { candidates = elsewhere }
+        guard let index = WindowTracking.frontmostIndex(
+            of: candidates.map { ($0.window.pid, $0.frame) }, inOrder: WindowProvider.frontToBack()
+        ) else { return }
+        WindowProvider.raise(candidates[index].window)
     }
 
     /// しまってあるウィンドウを、すべて画面内に戻す。アプリの終了時に呼ぶ。
