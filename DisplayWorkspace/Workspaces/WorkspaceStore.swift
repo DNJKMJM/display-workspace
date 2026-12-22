@@ -844,7 +844,19 @@ final class WorkspaceStore {
         refreshTrust()
         guard isTrusted, (0..<layout.count).contains(workspace), let window = windowInUse() else { return }
         sync()
-        guard var tracked = windows[window], tracked.workspace != workspace else { return }
+        guard var tracked = windows[window] else { return }
+        switch WindowTracking.move(from: tracked.workspace, to: workspace, isPinned: tracked.isPinned) {
+        case .nothing:
+            return
+        case .notifyPinned(let pinned):
+            // 固定したウィンドウは移さない。固定先を知らせる。
+            if let display = screenUnderMouse() ?? screens().first {
+                presentNotice?(.pinned(pinned), display.id)
+            }
+            return
+        case .move:
+            break
+        }
         let all = screens()
         let bounds = all.map(\.bounds)
         guard !all.isEmpty else { return }

@@ -112,4 +112,14 @@ struct WindowTrackingTests {
         #expect(!WindowTracking.holdsRecord(isParked: true, secondsSinceActivation: WindowTracking.activationSettle))
         #expect(!WindowTracking.holdsRecord(isParked: true, secondsSinceActivation: nil))
     }
+
+    @Test func pinnedWindowIsNotMovedByTheShortcut() {
+        #expect(WindowTracking.move(from: 0, to: 2, isPinned: true) == .notifyPinned(0))
+        #expect(WindowTracking.move(from: 0, to: 0, isPinned: true) == .notifyPinned(0))
+    }
+
+    @Test func unpinnedWindowIsMovedUnlessItIsAlreadyThere() {
+        #expect(WindowTracking.move(from: 0, to: 2, isPinned: false) == .move)
+        #expect(WindowTracking.move(from: 2, to: 2, isPinned: false) == .nothing)
+    }
 }

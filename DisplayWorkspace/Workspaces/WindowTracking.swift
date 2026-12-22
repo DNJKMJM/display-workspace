@@ -28,6 +28,21 @@ nonisolated enum WindowTracking {
         return isSettling ? .putBack : .adopt(visibleHere)
     }
 
+    /// 「移す」ショートカットで、使っているウィンドウをどうするか。
+    enum Move: Equatable {
+        /// 何もしない（もうそのワークスペースにある）。
+        case nothing
+        /// 移さずに、固定先のワークスペースを知らせる。
+        case notifyPinned(Int)
+        case move
+    }
+
+    /// 固定したウィンドウは、移さずに固定先を知らせる（移すには、先に固定を外す）。
+    static func move(from workspace: Int, to target: Int, isPinned: Bool) -> Move {
+        if isPinned { return .notifyPinned(workspace) }
+        return workspace == target ? .nothing : .move
+    }
+
     /// アプリが前面に来てから、しまってあるウィンドウの記録を変えない時間（秒）。
     static let activationSettle: TimeInterval = 2.5
 
