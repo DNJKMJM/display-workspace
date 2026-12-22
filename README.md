@@ -12,13 +12,13 @@
 <p align="center">English | <a href="README.ja.md">日本語</a></p>
 
 <p align="center">
-  <img src="docs/images/panel.png" width="320" alt="The panel: each display with its workspace buttons, resolution, and brightness">
+  <img src="docs/images/panel.png" width="320" alt="The panel: each display with its workspace buttons, resolution, and brightness, and the list of pinned windows">
   &nbsp;&nbsp;
   <img src="docs/images/settings.png" width="400" alt="Settings: number of workspaces, keyboard shortcuts, display names, language">
 </p>
 
 <p align="center">
-  <img src="docs/images/window-picker.png" width="486" alt="The window list shown after ⌘Tab: choose which window of the app to use">
+  <img src="docs/images/window-picker.png" width="512" alt="The window list shown after ⌘Tab: choose which window of the app to use. Pinned windows are marked with a pin">
 </p>
 
 <p align="center"><sub>Shown in Japanese. The app is available in 9 languages.</sub></p>
@@ -121,12 +121,14 @@ Pin a window when you have decided where it lives and do not want it to follow y
 
 ## What input DisplayWorkspace watches
 
-To open windows on the display with the pointer, DisplayWorkspace watches only the two things below. Nothing is recorded, stored, or sent.
+To open windows on the display with the pointer, and to receive its shortcuts, DisplayWorkspace watches only the things below. Nothing is recorded, stored, or sent.
 
 - Mouse button presses and releases (to decide where a window restored from the Dock appears, and to know that a window was chosen from an app’s Dock menu)
 - The ⌘ and Tab keys (to know that an app was chosen with ⌘Tab). No other key is read
+- The shortcuts chosen in Settings (Control + Option + number, and so on). They are registered with macOS, which tells DisplayWorkspace only when one of those combinations is pressed
+- For 10 seconds after the Mac wakes from sleep, how long ago the mouse was last dragged (so that a window you just moved is not put back on its old display). Where you dragged is not read
 
-While the window list is open (if you turned it on in Settings), it receives the keys you press, like any window you type in.
+While the window list after ⌘Tab is open, it receives the keys you press, like any window you type in.
 
 ## Languages
 
