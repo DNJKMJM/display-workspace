@@ -119,6 +119,21 @@ enum WindowProvider {
         value(of: window.element, kAXMinimizedAttribute) ?? false
     }
 
+    /// 画面に出ているウィンドウの、持ち主のアプリと位置・大きさ。手前にあるものが先。
+    /// ウィンドウの名前や中身は読まない（画面収録の許可は要らない）。
+    static func frontToBack() -> [(pid: pid_t, frame: CGRect)] {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        guard let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else { return [] }
+        return list.compactMap { info in
+            guard info[kCGWindowLayer as String] as? Int == 0,
+                  let pid = info[kCGWindowOwnerPID as String] as? pid_t,
+                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary)
+            else { return nil }
+            return (pid, frame)
+        }
+    }
+
     /// そのアプリで今使っているウィンドウ。扱えないウィンドウなら nil。
     static func focusedWindow(pid: pid_t) -> WindowRef? {
         let appElement = applicationElement(pid: pid)

@@ -26,9 +26,9 @@
 ## Features
 
 - **Workspaces per display.** Pick which workspace (1–7) each display shows, and swap the contents of two displays with one click. DisplayWorkspace manages its own workspaces and does not use the Spaces of macOS
-- **Keyboard shortcuts.** Control + Option + 1–7 shows that workspace on the display under the pointer (the modifier keys can be changed in Settings)
-- **Move and pin windows.** Control + Option + Shift + 1–7 moves the window in use to that workspace, even one that is not shown on any display. Control + Option + Shift + 0 pins the window in use: a pinned window stays in its workspace when you select its app, and DisplayWorkspace shows that workspace instead of moving the window (both shortcuts can be turned off in Settings)
-- **Windows open where the pointer is.** New windows and apps selected from the Dock always appear on the display with the pointer. Apps selected with ⌘Tab do too (this one can be turned off in Settings)
+- **Keyboard shortcuts.** Control + Option + 1–7 shows that workspace on the display under the pointer. If the workspace is already shown on a display, its front window becomes the active one instead (the modifier keys can be changed in Settings)
+- **Move and pin windows.** Control + Option + Shift + 1–7 moves the window in use to that workspace, even one that is not shown on any display. Control + Option + Shift + 0 pins the window in use: a pinned window stays in its workspace when you select its app (the modifier keys can be changed in Settings)
+- **Choose what happens when you select an app.** When you pick an app with ⌘Tab or the Dock, DisplayWorkspace can bring its window to the current workspace (the default), switch the display to the workspace of that window, or do nothing. New windows always open on the display with the pointer
 - **Resolution.** Change the scaling of each display from a list
 - **Brightness.** The built-in display, and external displays that answer DDC/CI (needs a monitor and a connection that pass DDC commands; many docks and adapters do not)
 - **Night Shift.** On/off and color temperature
@@ -78,7 +78,7 @@ Workspaces move windows through the Accessibility API, so they need that permiss
 - **Show a workspace on a display.** Click a number under that display in the panel, or press Control + Option + the number while the pointer is on that display
 - **Swap two displays.** Click the number that another display is showing. The two displays trade workspaces
 - **Move a window to another workspace.** Drag it to the display that shows that workspace
-- **Bring a window from another workspace.** Right-click the app in the Dock and choose the window by name. It appears on the display with the pointer. Or turn on **Choose which window to use after ⌘Command + Tab** in Settings: after you pick an app with ⌘Tab, a list of its windows appears. Choose one with ↑ ↓ and Return, a number key, or a click
+- **Bring a window from another workspace.** Right-click the app in the Dock and choose the window by name. It appears on the display with the pointer. Or pick the app with ⌘Tab: when it has two or more windows, a list of them appears. Choose one with ↑ ↓ and Return, a number key, or a click
 - **Turn a display off.** Click the power button next to its name. Click it again to turn the display back on
 - **Change settings.** Click **Settings** at the bottom of the panel. Changes take effect when you click **Apply**
 

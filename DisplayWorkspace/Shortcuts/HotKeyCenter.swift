@@ -62,28 +62,29 @@ final class HotKeyCenter {
     ///   - move: 「使っているウィンドウを移す」の組み合わせ。nil は使わない。
     ///   - pin: 「使っているウィンドウを固定する」の組み合わせ（数字の 0 と一緒に押す）。nil は使わない。
     ///   - count: ワークスペースの数。数字キーは 1 からこの数まで登録する。
-    /// - Returns: macOS に登録を断られたものがあるか（「出す」と、「移す」「固定」に分けて返す）。
+    /// - Returns: macOS に登録を断られたものがあるか（3 つを分けて返す）。
     func register(
         show: ShortcutModifiers?, move: ShortcutModifiers?, pin: ShortcutModifiers?, count: Int
-    ) -> (showFailed: Bool, windowActionsFailed: Bool) {
+    ) -> (showFailed: Bool, moveFailed: Bool, pinFailed: Bool) {
         for ref in registered {
             UnregisterEventHotKey(ref)
         }
         registered = []
         var showFailed = false
-        var windowActionsFailed = false
+        var moveFailed = false
         for (index, keyCode) in Self.digitKeyCodes.prefix(count).enumerated() {
             if let show, !add(keyCode: keyCode, modifiers: show, id: UInt32(index)) {
                 showFailed = true
             }
             if let move, !add(keyCode: keyCode, modifiers: move, id: Self.moveBase + UInt32(index)) {
-                windowActionsFailed = true
+                moveFailed = true
             }
         }
+        var pinFailed = false
         if let pin, !add(keyCode: kVK_ANSI_0, modifiers: pin, id: Self.pinID) {
-            windowActionsFailed = true
+            pinFailed = true
         }
-        return (showFailed, windowActionsFailed)
+        return (showFailed, moveFailed, pinFailed)
     }
 
     /// 1 つ登録する。断られたら false。

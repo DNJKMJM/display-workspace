@@ -33,73 +33,97 @@ struct ShortcutModifiersTests {
 
     @Test func storedValueIsValidated() {
         #expect(ShortcutModifiers.fromStored(nil, default: .defaultShow) == .defaultShow)   // 保存なし
-        #expect(ShortcutModifiers.fromStored(0, default: .defaultShow) == nil)              // 使わない
+        // 1.0.1 までの「使わない」。ショートカットは常に有効なので、初期値に戻す。
+        #expect(ShortcutModifiers.fromStored(0, default: .defaultShow) == .defaultShow)
         #expect(ShortcutModifiers.fromStored(9, default: .defaultShow) == [.control, .command])
         #expect(ShortcutModifiers.fromStored(4, default: .defaultShow) == .defaultShow)     // Shift だけ
         #expect(ShortcutModifiers.fromStored(6, default: .defaultShow) == .defaultShow)     // Option + Shift
         #expect(ShortcutModifiers.fromStored(99, default: .defaultShow) == .defaultShow)
     }
 
-    @MainActor @Test func settingsKeepTheShortcutAndTheNewWindowSwitch() {
+    @Test func defaultsAreSelectableAndDoNotCollide() {
+        #expect(ShortcutModifiers.choices.contains(.defaultMove))
+        #expect(ShortcutModifiers.choices.contains(.defaultPin))
+        // 「出す」と「移す」は、同じ数字キーを使うので、初期値が重ならない。
+        #expect(ShortcutModifiers.defaultShow != ShortcutModifiers.defaultMove)
+    }
+
+    /// 「出す」と「移す」の選択欄には、相手が使っている組み合わせを出さない。「固定」は全部選べる。
+    @Test func choicesLeaveOutTheCombinationInUseByTheOther() {
+        let forShow = ShortcutModifiers.choices(excluding: .defaultMove)
+        #expect(!forShow.contains(.defaultMove))
+        #expect(forShow.count == ShortcutModifiers.choices.count - 1)
+        #expect(ShortcutModifiers.choices(excluding: nil) == ShortcutModifiers.choices)
+    }
+
+    @Test func storedShortcutsNeverCollide() {
+        // 保存なしは、初期値。
+        let fresh = ShortcutModifiers.resolved(show: nil, move: nil, pin: nil)
+        #expect(fresh.show == .defaultShow)
+        #expect(fresh.move == .defaultMove)
+        #expect(fresh.pin == .defaultPin)
+
+        // 1.0.1 までに「出す」へ Control + Option + Shift を選んでいた。「移す」を別の組み合わせにする。
+        let taken = ShortcutModifiers.resolved(show: ShortcutModifiers.defaultMove.rawValue, move: nil, pin: nil)
+        #expect(taken.show == .defaultMove)
+        #expect(taken.move != taken.show)
+        #expect(ShortcutModifiers.choices.contains(taken.move))
+
+        // 保存してある値が同じでも、重ならない。
+        let same = ShortcutModifiers.resolved(show: 9, move: 9, pin: 9)
+        #expect(same.show == [.control, .command])
+        #expect(same.move != same.show)
+        #expect(same.pin == [.control, .command])     // 「固定」は 0 と一緒に押すので、同じでもよい
+    }
+
+    @MainActor @Test func settingsKeepTheShortcuts() {
         let name = "DisplayWorkspaceTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
 
         let settings = AppSettings(defaults: defaults)
         #expect(settings.showShortcut == .defaultShow)
-        #expect(settings.movesOnCommandTab)                  // 初期値はオン
+        #expect(settings.moveShortcut == .defaultMove)
+        #expect(settings.pinShortcut == .defaultPin)
         settings.setShowShortcut([.control, .command])
-        settings.setMovesOnCommandTab(false)
+        settings.setMoveShortcut([.option, .command])
+        settings.setPinShortcut([.control, .shift])
 
         let reloaded = AppSettings(defaults: defaults)
         #expect(reloaded.showShortcut == [.control, .command])
-        #expect(!reloaded.movesOnCommandTab)
-        reloaded.setShowShortcut(nil)
-        #expect(AppSettings(defaults: defaults).showShortcut == nil)
+        #expect(reloaded.moveShortcut == [.option, .command])
+        #expect(reloaded.pinShortcut == [.control, .shift])
     }
 
-    /// 「移す」「固定」がオンの間は、その組み合わせを「出す」の選択欄に出さない。
-    @Test func showChoicesLeaveOutTheWindowActionKeysWhileTheyAreInUse() {
-        let reserved = ShortcutModifiers.showChoices(reservesWindowActions: true, current: 0)
-        #expect(!reserved.contains(.windowActions))
-        #expect(reserved.count == ShortcutModifiers.choices.count - 1)
-
-        // オフなら、全部選べる。
-        #expect(ShortcutModifiers.showChoices(reservesWindowActions: false, current: 0) == ShortcutModifiers.choices)
-
-        // すでに選んでいるなら、選択欄から消さない。
-        let current = ShortcutModifiers.windowActions.rawValue
-        #expect(ShortcutModifiers.showChoices(reservesWindowActions: true, current: current).contains(.windowActions))
-    }
-
-    /// 「出す」が同じ組み合わせを使っている間は、「移す」「固定」を登録しない。
-    @Test func windowActionsGiveWayToTheShowShortcut() {
-        #expect(ShortcutModifiers.choices.contains(.windowActions))
-        #expect(ShortcutModifiers.canUseWindowActions(show: .defaultShow))
-        #expect(ShortcutModifiers.canUseWindowActions(show: nil))
-        #expect(!ShortcutModifiers.canUseWindowActions(show: .windowActions))
-    }
-
-    @MainActor @Test func settingsKeepTheWindowActionSwitches() {
+    @MainActor @Test func settingsKeepTheSelectionMode() {
         let name = "DisplayWorkspaceTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
 
-        let settings = AppSettings(defaults: defaults)
-        #expect(settings.movesWindowWithShortcut)                 // 初期値はオン
-        #expect(settings.pinsWindowWithShortcut)                  // 初期値はオン
-        #expect(settings.pinnedSelection == .showWorkspace)       // 初期値は「ワークスペースを出す」
-        settings.setMovesWindowWithShortcut(false)
-        settings.setPinsWindowWithShortcut(false)
-        settings.setPinnedSelection(.stay)
-
-        let reloaded = AppSettings(defaults: defaults)
-        #expect(!reloaded.movesWindowWithShortcut)
-        #expect(!reloaded.pinsWindowWithShortcut)
-        #expect(reloaded.pinnedSelection == .stay)
+        #expect(AppSettings(defaults: defaults).selectionMode == .bring)       // 初期値は「持ってくる」
+        AppSettings(defaults: defaults).setSelectionMode(.off)
+        #expect(AppSettings(defaults: defaults).selectionMode == .off)
 
         // 知らない値が保存されていたら、初期値に戻す。
-        defaults.set("unknown", forKey: "pinnedSelection")
-        #expect(AppSettings(defaults: defaults).pinnedSelection == .showWorkspace)
+        defaults.set("unknown", forKey: "selectionMode")
+        #expect(AppSettings(defaults: defaults).selectionMode == .bring)
     }
+
+    /// 1.0.1 までの「⌘Tab で選んだアプリのウィンドウを持ってくる」をオフにしていた人は、「オフ」を引き継ぐ。
+    @MainActor @Test func selectionModeFollowsTheOldSwitch() {
+        let name = "DisplayWorkspaceTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        defaults.set(false, forKey: "movesOnCommandTab")
+        #expect(AppSettings(defaults: defaults).selectionMode == .off)
+        defaults.set(true, forKey: "movesOnCommandTab")
+        #expect(AppSettings(defaults: defaults).selectionMode == .bring)
+
+        // 新しい設定を保存したあとは、古いスイッチを見ない。
+        AppSettings(defaults: defaults).setSelectionMode(.switchWorkspace)
+        defaults.set(false, forKey: "movesOnCommandTab")
+        #expect(AppSettings(defaults: defaults).selectionMode == .switchWorkspace)
+    }
+
 }

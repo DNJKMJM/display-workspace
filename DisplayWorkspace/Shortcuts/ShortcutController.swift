@@ -5,8 +5,13 @@ import Observation
 final class ShortcutController {
     /// 「ワークスペースを出す」の組み合わせを、macOS に断られた。
     private(set) var showFailed = false
-    /// 「使っているウィンドウを移す・固定する」の組み合わせを、macOS に断られた。
-    private(set) var windowActionsFailed = false
+    /// 「使っているウィンドウを移す」の組み合わせを、macOS に断られた。
+    private(set) var moveFailed = false
+    /// 「使っているウィンドウを固定する」の組み合わせを、macOS に断られた。
+    private(set) var pinFailed = false
+
+    /// 断られたものが 1 つでもあるか。
+    var anyFailed: Bool { showFailed || moveFailed || pinFailed }
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let center = HotKeyCenter()
@@ -23,22 +28,15 @@ final class ShortcutController {
         apply()
     }
 
-    func setShow(_ modifiers: ShortcutModifiers?) {
-        settings.setShowShortcut(modifiers)
-        apply()
-    }
-
-    /// 今の設定で登録をやり直す。ワークスペースの数や、ショートカットのスイッチを変えたあとにも呼ぶ。
+    /// 今の設定で登録をやり直す。ワークスペースの数や、組み合わせを変えたあとに呼ぶ。
     func apply() {
-        // 「出す」が同じ組み合わせを使っている間は、「移す」「固定」を登録しない。
-        let canUse = ShortcutModifiers.canUseWindowActions(show: settings.showShortcut)
         let result = center.register(
-            show: settings.showShortcut,
-            move: canUse && settings.movesWindowWithShortcut ? .windowActions : nil,
-            pin: canUse && settings.pinsWindowWithShortcut ? .windowActions : nil,
+            show: settings.showShortcut, move: settings.moveShortcut, pin: settings.pinShortcut,
             count: settings.workspaceCount
         )
         showFailed = result.showFailed
-        windowActionsFailed = result.windowActionsFailed
+        moveFailed = result.moveFailed
+        pinFailed = result.pinFailed
     }
+
 }

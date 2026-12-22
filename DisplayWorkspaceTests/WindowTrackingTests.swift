@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import DisplayWorkspace
 
@@ -33,34 +34,63 @@ struct WindowTrackingTests {
     // MARK: - ウィンドウが選ばれたとき
 
     /// 固定していないウィンドウは、設定にかかわらず、ポインタのある画面へ持ってくる。
-    @Test func unpinnedWindowsAreBrought() {
-        for setting in WindowTracking.PinnedSelection.allCases {
+    /// 持ってくる: 固定していないウィンドウは、そのワークスペースが出ていても出ていなくても、持ってくる。
+    @Test func bringModeBringsUnpinnedWindows() {
+        for visible in [true, false] {
+            let result = WindowTracking.selection(workspace: 0, isPinned: false, isWorkspaceVisible: visible, mode: .bring)
+            #expect(result == .bringWindow)
+        }
+    }
+
+    /// 持ってくる: 固定したウィンドウは動かさない。固定先が出ていなければ知らせ、出ていれば何もしない。
+    @Test func bringModeNeverBringsPinnedWindows() {
+        #expect(WindowTracking.selection(workspace: 2, isPinned: true, isWorkspaceVisible: false, mode: .bring) == .notify(2))
+        #expect(WindowTracking.selection(workspace: 2, isPinned: true, isWorkspaceVisible: true, mode: .bring) == .nothing)
+    }
+
+    /// 切り替える: 固定していてもいなくても、ウィンドウは動かさず、そのワークスペースを出す。
+    @Test func switchModeShowsTheWorkspaceOfTheWindow() {
+        for pinned in [true, false] {
+            #expect(
+                WindowTracking.selection(workspace: 2, isPinned: pinned, isWorkspaceVisible: false, mode: .switchWorkspace)
+                    == .showWorkspace(2)
+            )
+            #expect(
+                WindowTracking.selection(workspace: 2, isPinned: pinned, isWorkspaceVisible: true, mode: .switchWorkspace)
+                    == .nothing
+            )
+        }
+    }
+
+    /// オフ: 固定していてもいなくても、何もしない（知らせも出さない）。
+    @Test func offModeDoesNothing() {
+        for pinned in [true, false] {
             for visible in [true, false] {
-                let result = WindowTracking.selection(
-                    workspace: 0, isPinned: false, isWorkspaceVisible: visible, setting: setting
-                )
-                #expect(result == .bringWindow)
+                let result = WindowTracking.selection(workspace: 1, isPinned: pinned, isWorkspaceVisible: visible, mode: .off)
+                #expect(result == .nothing)
             }
         }
     }
 
-    /// 固定したウィンドウが、どこかの画面に見えているなら、何も動かさない。
-    @Test func pinnedWindowsOnAVisibleWorkspaceAreLeftAlone() {
-        for setting in WindowTracking.PinnedSelection.allCases {
-            let result = WindowTracking.selection(
-                workspace: 0, isPinned: true, isWorkspaceVisible: true, setting: setting
-            )
-            #expect(result == .nothing)
-        }
+    // MARK: - いちばん手前のウィンドウ
+
+    @Test func frontmostWindowFollowsTheScreenOrder() {
+        let a = CGRect(x: 0, y: 0, width: 800, height: 600)
+        let b = CGRect(x: 100, y: 50, width: 640, height: 480)
+        let candidates: [(pid: Int32, frame: CGRect)] = [(1, a), (2, b)]
+        // 手前から、関係ないアプリ・候補 2・候補 1 の順。
+        let order: [(pid: Int32, frame: CGRect)] = [(9, a), (2, b), (1, a)]
+        #expect(WindowTracking.frontmostIndex(of: candidates, inOrder: order) == 1)
+        // 位置が 1 ポイントずれていても、同じウィンドウとして扱う。
+        #expect(WindowTracking.frontmostIndex(of: candidates, inOrder: [(1, a.offsetBy(dx: 1, dy: 0)), (2, b)]) == 0)
+        // 同じアプリでも、位置が違えば別のウィンドウ。
+        #expect(WindowTracking.frontmostIndex(of: candidates, inOrder: [(1, b), (2, b)]) == 1)
     }
 
-    /// 固定したウィンドウが、どの画面にも出ていないワークスペースにあるなら、設定に合わせる。
-    @Test func pinnedWindowsOnAHiddenWorkspaceFollowTheSetting() {
-        let show = WindowTracking.selection(
-            workspace: 2, isPinned: true, isWorkspaceVisible: false, setting: .showWorkspace
-        )
-        #expect(show == .showWorkspace(2))
-        let stay = WindowTracking.selection(workspace: 2, isPinned: true, isWorkspaceVisible: false, setting: .stay)
-        #expect(stay == .notify(2))
+    @Test func frontmostWindowFallsBackToTheFirstCandidate() {
+        let frame = CGRect(x: 0, y: 0, width: 800, height: 600)
+        #expect(WindowTracking.frontmostIndex(of: [(1, frame)], inOrder: []) == 0)
+        #expect(WindowTracking.frontmostIndex(of: [], inOrder: [(1, frame)]) == nil)
     }
+
 }

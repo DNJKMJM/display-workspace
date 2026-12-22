@@ -28,41 +28,89 @@ nonisolated enum WindowTracking {
         return isSettling ? .putBack : .adopt(visibleHere)
     }
 
-    /// 固定したウィンドウが選ばれたときの動き（設定で選ぶ）。
-    enum PinnedSelection: String, CaseIterable, Sendable {
-        /// そのワークスペースを、ポインタのある画面に出す。
-        case showWorkspace
-        /// 何も動かさず、どのワークスペースに固定してあるかを知らせる。
-        case stay
+    /// 候補のうち、いちばん手前にあるウィンドウ。
+    ///
+    /// macOS が返す「手前から順の一覧」には、アプリと位置しか無い。同じアプリで、位置と大きさが合うものを
+    /// 同じウィンドウとして扱う。一覧に 1 つも見つからなければ、候補の先頭を返す。
+    ///
+    /// - Parameters:
+    ///   - candidates: 候補のウィンドウ（アプリと、位置・大きさ）。
+    ///   - order: 画面に出ているウィンドウ。手前にあるものが先。
+    /// - Returns: 候補の中の位置。候補が無ければ nil。
+    static func frontmostIndex(
+        of candidates: [(pid: Int32, frame: CGRect)], inOrder order: [(pid: Int32, frame: CGRect)]
+    ) -> Int? {
+        func isSame(_ a: CGRect, _ b: CGRect) -> Bool {
+            abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1
+                && abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+        }
+        for shown in order {
+            if let index = candidates.firstIndex(where: { $0.pid == shown.pid && isSame($0.frame, shown.frame) }) {
+                return index
+            }
+        }
+        return candidates.isEmpty ? nil : 0
+    }
+
+    /// アプリやウィンドウが選ばれた（⌘Tab・Dock・一覧）ときの動き（設定で選ぶ）。
+    enum SelectionMode: String, CaseIterable, Sendable {
+        /// ウィンドウを、ポインタのある画面のワークスペースへ持ってくる。固定したウィンドウは動かさず、固定先を知らせる。
+        case bring
+        /// ウィンドウは動かさず、そのワークスペースをポインタのある画面に出す。
+        case switchWorkspace
+        /// 何も動かさない。
+        case off
+
+        /// 保存してあった値から決める。
+        /// - Parameters:
+        ///   - stored: 保存してある値。無い・知らない値なら nil 扱い。
+        ///   - legacyMovesOnCommandTab: 1.0.1 までの「⌘Tab で選んだアプリのウィンドウを持ってくる」の保存値。
+        ///     オフにしていた人は、何も動かさない設定を引き継ぐ。
+        static func fromStored(_ stored: String?, legacyMovesOnCommandTab: Bool?) -> SelectionMode {
+            if let mode = stored.flatMap(SelectionMode.init(rawValue:)) { return mode }
+            return legacyMovesOnCommandTab == false ? .off : .bring
+        }
     }
 
     /// ウィンドウが選ばれた（⌘Tab・Dock・一覧）ときに、すること。
     enum Selection: Equatable {
-        /// ウィンドウを、ポインタのある画面のワークスペースへ持ってくる（固定していないウィンドウ）。
+        /// ウィンドウを、ポインタのある画面のワークスペースへ持ってくる。
         case bringWindow
         /// ウィンドウは動かさず、そのワークスペースをポインタのある画面に出す。
         case showWorkspace(Int)
         /// 何も動かさず、固定先のワークスペースを知らせる。
         case notify(Int)
-        /// 何もしない（固定したウィンドウが、どこかの画面に見えている）。
+        /// 何もしない。
         case nothing
     }
 
     /// ウィンドウが選ばれたときに、何をするか。
     ///
+    /// | | 持ってくる | 切り替える | オフ |
+    /// |---|---|---|---|
+    /// | 普通のウィンドウ | 持ってくる | そのワークスペースを出す | 何もしない |
+    /// | 固定したウィンドウ | 固定先を知らせる | そのワークスペースを出す | 何もしない |
+    ///
+    /// そのワークスペースがすでにどれかの画面に出ているときは、「持ってくる」の普通のウィンドウだけを動かし
+    /// （ポインタのある画面へ）、ほかは何もしない。
+    ///
     /// - Parameters:
     ///   - workspace: ウィンドウが入っているワークスペース。
     ///   - isPinned: 固定してあるか。
     ///   - isWorkspaceVisible: そのワークスペースが、どれかの画面に出ているか。
-    ///   - setting: 固定したウィンドウが選ばれたときの動きの設定。
+    ///   - mode: 選ばれたときの動きの設定。
     static func selection(
-        workspace: Int, isPinned: Bool, isWorkspaceVisible: Bool, setting: PinnedSelection
+        workspace: Int, isPinned: Bool, isWorkspaceVisible: Bool, mode: SelectionMode
     ) -> Selection {
-        guard isPinned else { return .bringWindow }
-        if isWorkspaceVisible { return .nothing }
-        switch setting {
-        case .showWorkspace: return .showWorkspace(workspace)
-        case .stay: return .notify(workspace)
+        switch mode {
+        case .off:
+            return .nothing
+        case .switchWorkspace:
+            return isWorkspaceVisible ? .nothing : .showWorkspace(workspace)
+        case .bring:
+            guard isPinned else { return .bringWindow }
+            return isWorkspaceVisible ? .nothing : .notify(workspace)
         }
     }
+
 }
