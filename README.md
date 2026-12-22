@@ -140,7 +140,7 @@ English, 日本語, 한국어, 简体中文, 繁體中文, Español, Français, 
 - With two or more external displays, external brightness is disabled for all of them (the app cannot yet tell which DDC channel belongs to which display).
 - Turning a display off is not a real disconnect. On monitors without DDC/CI the backlight stays on (the image is black). Windows gathered on the remaining display do not move back when you turn the display on again. A monitor put into standby may need its own power button to wake up.
 - Workspaces hide windows by moving them just outside the screen. If DisplayWorkspace is force-quit, those windows stay there until you start DisplayWorkspace again (it brings them back on launch).
-- Full-screen and minimized windows are left alone. They join the workspace of the display they appear on once you leave full screen or restore them from the Dock.
+- Full-screen and minimized windows are left alone. They join the workspace of the display they appear on once you leave full screen or restore them from the Dock. A minimized window does not remember the workspace it was in (only a pinned window does: it comes back in its own workspace). So the table under “When you select an app” does not apply to minimized windows: with **Bring** they come back on the display with the pointer, and with **Switch** and **Do nothing** on the display where they were minimized.
 - Tested only on macOS 26. macOS 14 and 15 build but are untested.
 
 ## Uninstall
