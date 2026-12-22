@@ -10,6 +10,8 @@ struct WindowPickerItem: Identifiable, Equatable {
     /// 入っているワークスペース（0 始まり）。分からなければ nil。
     let workspace: Int?
     let isMinimized: Bool
+    /// 固定してあるか。
+    var isPinned = false
 }
 
 /// 一覧に出している中身と、今選んでいる行。

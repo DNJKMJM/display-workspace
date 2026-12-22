@@ -136,10 +136,12 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                pinnedSelectionPicker
             }
 
             Section {
                 shortcutPicker
+                windowActionToggles
             } header: {
                 Text("Keyboard Shortcuts")
             }
@@ -191,7 +193,7 @@ struct SettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Picker(title, selection: draftBinding.showShortcut) {
                 Text("Don’t use").tag(0)
-                ForEach(ShortcutModifiers.choices, id: \.rawValue) { choice in
+                ForEach(showChoices, id: \.rawValue) { choice in
                     Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
                 }
             }
@@ -200,6 +202,66 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if shortcuts.showFailed {
+            Text("This combination can’t be used")
+                .font(.caption)
+                .foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// 「出す」の選択欄に出す組み合わせ。「移す」「固定」がオンの間は、その組み合わせを出さない。
+    private var showChoices: [ShortcutModifiers] {
+        ShortcutModifiers.showChoices(
+            reservesWindowActions: draft.movesWindowWithShortcut || draft.pinsWindowWithShortcut,
+            current: draft.showShortcut
+        )
+    }
+
+    /// 固定したウィンドウが選ばれたときの動きの選択欄。
+    private var pinnedSelectionPicker: some View {
+        let title: LocalizedStringKey = "When a pinned window is selected"
+        // 選択肢が長いので、項目名の下の行に置く。
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+            Picker(title, selection: draftBinding.pinnedSelection) {
+                Text("Show its workspace on the display with the pointer")
+                    .tag(WindowTracking.PinnedSelection.showWorkspace)
+                Text("Change nothing and show which workspace it is pinned to")
+                    .tag(WindowTracking.PinnedSelection.stay)
+            }
+            .labelsHidden()
+            .fixedSize()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 「使っているウィンドウを移す」「固定する」ショートカットのスイッチ。キーの組み合わせは変えられない。
+    @ViewBuilder
+    private var windowActionToggles: some View {
+        let keys = ShortcutModifiers.windowActions.displayName
+        let digits = draft.workspaceCount > 1 ? "1–\(draft.workspaceCount)" : "1"
+        // 「出す」が同じ組み合わせを使っている間は、使えない。
+        let canUse = ShortcutModifiers.canUseWindowActions(
+            show: draft.showShortcut == 0 ? nil : ShortcutModifiers(rawValue: draft.showShortcut)
+        )
+        Toggle(isOn: draftBinding.movesWindowWithShortcut) {
+            Text("Move the window in use to a workspace with \("\(keys) + \(digits)")")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .disabled(!canUse)
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: draftBinding.pinsWindowWithShortcut) {
+                Text("Pin the window in use to its workspace with \("\(keys) + 0")")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .disabled(!canUse)
+            Text("A pinned window stays in its workspace when you select its app. Press again to unpin.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if shortcuts.windowActionsFailed {
             Text("This combination can’t be used")
                 .font(.caption)
                 .foregroundStyle(.red)
@@ -223,6 +285,9 @@ struct SettingsView: View {
             workspaceCount: settings.workspaceCount,
             movesOnCommandTab: settings.movesOnCommandTab,
             choosesWindowAfterCommandTab: settings.choosesWindowAfterCommandTab,
+            movesWindowWithShortcut: settings.movesWindowWithShortcut,
+            pinsWindowWithShortcut: settings.pinsWindowWithShortcut,
+            pinnedSelection: settings.pinnedSelection,
             showShortcut: settings.showShortcut?.rawValue ?? 0,
             aliases: settings.displayAliases,
             languageCode: settings.languageCode ?? "",
@@ -238,11 +303,20 @@ struct SettingsView: View {
         if new.workspaceCount != old.workspaceCount {
             workspaces.setCount(new.workspaceCount)
         }
+        let windowActionsChanged = new.movesWindowWithShortcut != old.movesWindowWithShortcut
+            || new.pinsWindowWithShortcut != old.pinsWindowWithShortcut
+        if windowActionsChanged {
+            settings.setMovesWindowWithShortcut(new.movesWindowWithShortcut)
+            settings.setPinsWindowWithShortcut(new.pinsWindowWithShortcut)
+        }
         if new.showShortcut != old.showShortcut {
             shortcuts.setShow(new.showShortcut == 0 ? nil : ShortcutModifiers(rawValue: new.showShortcut))
-        } else if new.workspaceCount != old.workspaceCount {
-            // 数字キーの範囲が変わるので、登録をやり直す。
+        } else if new.workspaceCount != old.workspaceCount || windowActionsChanged {
+            // 数字キーの範囲や、登録するショートカットが変わるので、登録をやり直す。
             shortcuts.apply()
+        }
+        if new.pinnedSelection != old.pinnedSelection {
+            settings.setPinnedSelection(new.pinnedSelection)
         }
         if new.movesOnCommandTab != old.movesOnCommandTab {
             settings.setMovesOnCommandTab(new.movesOnCommandTab)

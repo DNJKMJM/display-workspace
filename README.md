@@ -27,6 +27,7 @@
 
 - **Workspaces per display.** Pick which workspace (1–7) each display shows, and swap the contents of two displays with one click. DisplayWorkspace manages its own workspaces and does not use the Spaces of macOS
 - **Keyboard shortcuts.** Control + Option + 1–7 shows that workspace on the display under the pointer (the modifier keys can be changed in Settings)
+- **Move and pin windows.** Control + Option + Shift + 1–7 moves the window in use to that workspace, even one that is not shown on any display. Control + Option + Shift + 0 pins the window in use: a pinned window stays in its workspace when you select its app, and DisplayWorkspace shows that workspace instead of moving the window (both shortcuts can be turned off in Settings)
 - **Windows open where the pointer is.** New windows and apps selected from the Dock always appear on the display with the pointer. Apps selected with ⌘Tab do too (this one can be turned off in Settings)
 - **Resolution.** Change the scaling of each display from a list
 - **Brightness.** The built-in display, and external displays that answer DDC/CI (needs a monitor and a connection that pass DDC commands; many docks and adapters do not)

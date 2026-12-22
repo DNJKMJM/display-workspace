@@ -39,6 +39,9 @@ struct PanelView: View {
             if !workspaces.isTrusted {
                 WorkspacePermissionSection(workspaces: workspaces, relaunch: relaunch)
                 Divider()
+            } else if !workspaces.pinnedWindows.isEmpty {
+                PinnedWindowsSection(workspaces: workspaces)
+                Divider()
             }
             NightShiftSection(nightShift: nightShift)
             Divider()
@@ -137,6 +140,67 @@ private struct WorkspaceButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Workspace \(name)"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// 固定してあるウィンドウの一覧。行ごとに、入っているワークスペースの番号と、固定を外すボタンを出す。
+struct PinnedWindowsSection: View {
+    let workspaces: WorkspaceStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Pinned Windows", systemImage: "pin")
+                .font(.subheadline.weight(.semibold))
+            ForEach(workspaces.pinnedWindows) { pinned in
+                PinnedWindowRow(
+                    icon: NSRunningApplication(processIdentifier: pinned.pid)?.icon,
+                    title: pinned.title ?? NSRunningApplication(processIdentifier: pinned.pid)?.localizedName ?? "",
+                    workspace: pinned.workspace
+                ) {
+                    workspaces.unpin(pinned)
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+}
+
+/// 固定してあるウィンドウ 1 枚分の行。
+struct PinnedWindowRow: View {
+    let icon: NSImage?
+    let title: String
+    let workspace: Int
+    let unpin: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icon {
+                Image(nsImage: icon)
+                    .resizable()
+                    .frame(width: 16, height: 16)
+            }
+            // 長い名前は、途中を省いて 1 行に収める。
+            Text(verbatim: title)
+                .font(.callout)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 6)
+            Text(verbatim: WorkspaceLayout.name(of: workspace))
+                .font(.caption.weight(.semibold))
+                .frame(width: 26, height: 20)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
+                .accessibilityLabel(Text("Workspace \(WorkspaceLayout.name(of: workspace))"))
+            Button(action: unpin) {
+                Image(systemName: "pin.slash")
+                    .frame(width: 22, height: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help(Text("Unpin"))
+            .accessibilityLabel(Text("Unpin"))
+        }
     }
 }
 

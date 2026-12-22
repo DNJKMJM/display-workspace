@@ -26,7 +26,35 @@ final class WorkspaceStore {
         /// 入っているワークスペース。最小化しているなどで分からなければ nil。
         let workspace: Int?
         let isMinimized: Bool
+        /// 固定してあるか。
+        let isPinned: Bool
     }
+
+    /// 固定してあるウィンドウ 1 枚分（パネルの一覧に出す）。
+    struct PinnedWindow: Identifiable {
+        /// 一覧の何行目か（0 始まり）。
+        let id: Int
+        let pid: pid_t
+        /// ウィンドウの名前。名前が無ければ nil。
+        let title: String?
+        let workspace: Int
+        fileprivate let window: WindowRef
+    }
+
+    /// 固定してあるウィンドウ。パネルを開くとき・固定を変えたときに作り直す。
+    private(set) var pinnedWindows: [PinnedWindow] = []
+
+    /// 画面の中央に短く出す知らせ。
+    enum Notice: Equatable {
+        /// 固定した・固定してある（番号はワークスペース）。
+        case pinned(Int)
+        case unpinned
+        /// そのワークスペースへ移した。
+        case moved(Int)
+    }
+
+    /// 知らせを、その画面の中央に出す（`AppDelegate` が入れる）。
+    @ObservationIgnored var presentNotice: ((Notice, CGDirectDisplayID) -> Void)?
 
     /// 「使うウィンドウを選ぶ一覧」を出す（`AppDelegate` が入れる）。
     /// 引数は、アプリ・一覧の中身・出す画面・選ばれた行を受け取る処理（選ばずに閉じたら nil）。
@@ -38,6 +66,8 @@ final class WorkspaceStore {
         var workspace: Int
         /// しまっている間だけ入る: しまう前の位置と大きさ、そのときウィンドウがあった画面。
         var parked: (frame: CGRect, source: CGRect)?
+        /// 固定してある（選んでも、別のワークスペースへ移さない）。
+        var isPinned = false
     }
 
     /// ワークスペースを出せる画面 1 台分。
@@ -88,6 +118,15 @@ final class WorkspaceStore {
     @ObservationIgnored private var pendingNewWindows: [WindowRef: CGDirectDisplayID] = [:]
     /// ウィンドウが開いた知らせから、調べ直すまで待つ時間（開いた直後は、位置がまだ決まっていない）。
     private static let windowSyncDelay: Duration = .milliseconds(300)
+    /// スリープの前後と解除の直後は、この時刻まで、見つけた場所でウィンドウを記録し直さない。
+    @ObservationIgnored private var settlingUntil: Date?
+    /// スリープに入る直前の、見えていたウィンドウの位置と大きさ。
+    @ObservationIgnored private var framesBeforeSleep: [WindowRef: CGRect] = [:]
+    @ObservationIgnored private var pendingWake: Task<Void, Never>?
+    @ObservationIgnored private var sleepObservers: [NSObjectProtocol] = []
+    /// スリープを解除してから、ウィンドウを元のワークスペースへ戻し直す間隔（合わせて 10 秒）。
+    /// macOS がウィンドウを引き戻すのが解除の少しあとになることがあるので、何度か繰り返す。
+    private static let wakePasses: [Duration] = [.milliseconds(500), .milliseconds(1500), .seconds(3), .seconds(5)]
     /// パネルを開いている間、許可が出たかを見に行く間隔。
     private static let trustPollInterval: Duration = .seconds(1)
 
@@ -143,6 +182,17 @@ final class WorkspaceStore {
                 self?.minimized.remove(window)
             }
         }
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+            sleepObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.systemWillSleep() }
+            })
+        }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            sleepObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.systemDidWake() }
+            })
+        }
         refreshTrust()
     }
 
@@ -189,6 +239,7 @@ final class WorkspaceStore {
     func panelWillOpen() {
         refreshTrust()
         sync()
+        refreshPinnedWindows()
     }
 
     /// パネルを開いたときに呼ぶ。
@@ -317,7 +368,12 @@ final class WorkspaceStore {
             if var tracked = windows[window] {
                 // 画面の中に見えているなら、その画面に出ているワークスペースのウィンドウとして扱う
                 // （手で動かされた・しまってあったのを macOS やアプリが戻した）。
-                if let screen, let visible = layout.visible[screen.id] {
+                // スリープの前後は、macOS が勝手に動かしたものなので、記録を変えない（あとで戻す）。
+                let found = WindowTracking.resolve(
+                    workspace: tracked.workspace, visibleHere: screen.flatMap { layout.visible[$0.id] },
+                    isSettling: isSettling
+                )
+                if case .adopt(let visible) = found {
                     tracked.workspace = visible
                     tracked.parked = nil
                 }
@@ -440,7 +496,7 @@ final class WorkspaceStore {
             WindowProvider.setFrame(
                 WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
             )
-            windows[window] = Tracked(workspace: visible)
+            windows[window]?.workspace = visible
         }
     }
 
@@ -562,7 +618,8 @@ final class WorkspaceStore {
             WindowCandidate(
                 title: WindowProvider.title(of: window),
                 workspace: windows[window]?.workspace,
-                isMinimized: WindowProvider.isMinimized(window)
+                isMinimized: WindowProvider.isMinimized(window),
+                isPinned: windows[window]?.isPinned ?? false
             )
         }
         pendingRestore?.cancel()
@@ -612,10 +669,33 @@ final class WorkspaceStore {
             .map { all[$0] }
     }
 
-    /// ウィンドウを、その画面に出ているワークスペースへ持ってくる。
-    /// しまってあるなら出し、別の画面に見えているなら移す。すでにその画面にあるなら何もしない。
+    /// 選ばれたウィンドウを、その画面で使えるようにする。
+    ///
+    /// 固定していないウィンドウは、その画面に出ているワークスペースへ持ってくる（しまってあるなら出し、
+    /// 別の画面に見えているなら移す。すでにその画面にあるなら何もしない）。
+    /// 固定したウィンドウは動かさない。どの画面にも出ていないワークスペースにあるときは、設定に合わせて、
+    /// そのワークスペースをこの画面に出すか、固定先を知らせるだけにする。
     private func bring(_ window: WindowRef, to target: Screen) {
         guard let tracked = windows[window], let visible = layout.visible[target.id] else { return }
+        let selection = WindowTracking.selection(
+            workspace: tracked.workspace, isPinned: tracked.isPinned,
+            isWorkspaceVisible: layout.display(showing: tracked.workspace) != nil,
+            setting: settings.pinnedSelection
+        )
+        switch selection {
+        case .nothing:
+            return
+        case .showWorkspace(let workspace):
+            if let display = displayStore.displays.first(where: { $0.id == target.id }) {
+                show(workspace, on: display)
+            }
+            return
+        case .notify(let workspace):
+            presentNotice?(.pinned(workspace), target.id)
+            return
+        case .bringWindow:
+            break
+        }
         let all = screens()
         let bounds = all.map(\.bounds)
         if let parked = tracked.parked, layout.display(showing: tracked.workspace) == nil {
@@ -631,6 +711,162 @@ final class WorkspaceStore {
                 WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
             )
             windows[window] = Tracked(workspace: visible)
+        }
+    }
+
+    // MARK: - 使っているウィンドウを移す・固定する
+
+    /// いま前面にあるアプリの、使っているウィンドウ（最小化・全画面表示のものは扱わない）。
+    private func windowInUse() -> WindowRef? {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+              pid != ProcessInfo.processInfo.processIdentifier
+        else { return nil }
+        return WindowProvider.focusedWindow(pid: pid)
+    }
+
+    /// 使っているウィンドウを、そのワークスペースへ移す（ショートカット用）。
+    ///
+    /// 移す先がどれかの画面に出ていれば、その画面へ移す。どの画面にも出ていなければ、しまう。
+    /// 固定したウィンドウは、移した先のワークスペースに固定されたままになる。
+    func moveWindowInUse(to workspace: Int) {
+        refreshTrust()
+        guard isTrusted, (0..<layout.count).contains(workspace), let window = windowInUse() else { return }
+        sync()
+        guard var tracked = windows[window], tracked.workspace != workspace else { return }
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        guard !all.isEmpty else { return }
+        let frame = WindowProvider.frame(of: window)
+        let current = frame.flatMap { WindowPlacement.index(ofDisplayContaining: $0, in: bounds) }
+
+        if let id = layout.display(showing: workspace), let target = all.first(where: { $0.id == id }) {
+            if let parked = tracked.parked {
+                WindowProvider.setFrame(
+                    WindowPlacement.place(parked.frame, from: parked.source, into: target.bounds), of: window
+                )
+            } else if let frame {
+                WindowProvider.setFrame(
+                    WindowPlacement.place(frame, from: current.map { bounds[$0] }, into: target.bounds), of: window
+                )
+            }
+            tracked.parked = nil
+        } else if tracked.parked == nil, let frame {
+            let home = current.map { all[$0] } ?? all[0]
+            tracked.parked = (frame, home.bounds)
+            WindowProvider.setOrigin(
+                WindowPlacement.parkedOrigin(
+                    size: frame.size, on: home.bounds, others: bounds.filter { $0 != home.bounds }
+                ),
+                of: window
+            )
+        }
+        tracked.workspace = workspace
+        windows[window] = tracked
+        refreshPinnedWindows()
+        if let display = screenUnderMouse() ?? all.first {
+            presentNotice?(.moved(workspace), display.id)
+        }
+    }
+
+    /// 使っているウィンドウの固定を付ける・外す（ショートカット用）。
+    func togglePinOfWindowInUse() {
+        refreshTrust()
+        guard isTrusted, let window = windowInUse() else { return }
+        sync()
+        guard let tracked = windows[window] else { return }
+        windows[window]?.isPinned = !tracked.isPinned
+        refreshPinnedWindows()
+        if let display = screenUnderMouse() ?? screens().first {
+            presentNotice?(tracked.isPinned ? .unpinned : .pinned(tracked.workspace), display.id)
+        }
+    }
+
+    /// 固定を外す（パネルの一覧用）。
+    func unpin(_ pinned: PinnedWindow) {
+        windows[pinned.window]?.isPinned = false
+        refreshPinnedWindows()
+    }
+
+    /// 固定してあるウィンドウの一覧を作り直す。並びは、ワークスペースの番号・アプリ・名前の順。
+    private func refreshPinnedWindows() {
+        let rows = windows.filter(\.value.isPinned).map { window, tracked in
+            (window: window, workspace: tracked.workspace, title: WindowProvider.title(of: window))
+        }
+        .sorted { ($0.workspace, $0.window.pid, $0.title ?? "") < ($1.workspace, $1.window.pid, $1.title ?? "") }
+        pinnedWindows = rows.enumerated().map { index, row in
+            PinnedWindow(id: index, pid: row.window.pid, title: row.title, workspace: row.workspace, window: row.window)
+        }
+    }
+
+    // MARK: - スリープ
+
+    /// スリープの前後か、解除の直後か。
+    private var isSettling: Bool {
+        settlingUntil.map { Date() < $0 } ?? false
+    }
+
+    /// Mac か画面がスリープに入る。
+    ///
+    /// スリープの前後に、macOS は、しまってあるウィンドウを画面の中へ引き戻したり、ウィンドウを別の画面へ
+    /// 寄せたりする。解除して落ち着くまで、見つけた場所でウィンドウを記録し直すのを止める。
+    private func systemWillSleep() {
+        guard isTrusted else { return }
+        pendingWake?.cancel()
+        if !isSettling {
+            sync()
+            framesBeforeSleep = [:]
+            for (window, tracked) in windows where tracked.parked == nil {
+                framesBeforeSleep[window] = WindowProvider.frame(of: window)
+            }
+        }
+        settlingUntil = .distantFuture
+    }
+
+    /// Mac か画面がスリープから戻った。ウィンドウを、スリープの前のワークスペースへ戻し直す。
+    private func systemDidWake() {
+        guard isTrusted else { return }
+        settlingUntil = Date().addingTimeInterval(60)
+        pendingWake?.cancel()
+        pendingWake = Task { [weak self] in
+            for delay in Self.wakePasses {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self else { return }
+                self.putWindowsBackAfterWake()
+            }
+            guard let self else { return }
+            self.settlingUntil = nil
+            self.framesBeforeSleep = [:]
+            self.sync()
+        }
+    }
+
+    /// スリープの前のワークスペースへ、ウィンドウを戻す。
+    ///
+    /// - しまってあったのに画面の中へ引き戻されたウィンドウは、しまい直す
+    /// - 出ているワークスペースのウィンドウが別の画面へ寄せられていたら、そのワークスペースの画面へ戻す
+    ///   （スリープの前の位置が分かれば、その位置へ）
+    private func putWindowsBackAfterWake() {
+        guard isTrusted else { return }
+        reconcileLayout()
+        sync()
+        applyLayout(reparking: true)
+        let all = screens()
+        let bounds = all.map(\.bounds)
+        for (window, tracked) in windows where tracked.parked == nil {
+            guard let id = layout.display(showing: tracked.workspace),
+                  let target = all.first(where: { $0.id == id }),
+                  let frame = WindowProvider.frame(of: window),
+                  let index = WindowPlacement.index(ofDisplayContaining: frame, in: bounds),
+                  all[index].id != id
+            else { continue }
+            if let before = framesBeforeSleep[window],
+               WindowPlacement.index(ofDisplayContaining: before, in: bounds).map({ all[$0].id }) == id {
+                WindowProvider.setFrame(before, of: window)
+            } else {
+                WindowProvider.setFrame(
+                    WindowPlacement.place(frame, from: all[index].bounds, into: target.bounds), of: window
+                )
+            }
         }
     }
 

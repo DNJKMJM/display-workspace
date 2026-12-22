@@ -5,6 +5,9 @@ nonisolated struct SettingsDraft: Equatable, Sendable {
     var workspaceCount: Int
     var movesOnCommandTab: Bool
     var choosesWindowAfterCommandTab: Bool
+    var movesWindowWithShortcut: Bool
+    var pinsWindowWithShortcut: Bool
+    var pinnedSelection: WindowTracking.PinnedSelection
     /// 数字キーと一緒に押すキー（`ShortcutModifiers.rawValue`）。0 は使わない。
     var showShortcut: Int
     /// 画面の別名。キーは画面を見分ける値（`DisplayInfo.stableKey`）。

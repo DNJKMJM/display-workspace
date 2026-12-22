@@ -12,6 +12,23 @@ nonisolated struct ShortcutModifiers: OptionSet, Hashable, Sendable {
     /// 「ワークスペースを出す」の初期値。
     static let defaultShow: ShortcutModifiers = [.control, .option]
 
+    /// 「使っているウィンドウを移す・固定する」の組み合わせ。設定では変えられない（オン/オフだけ）。
+    static let windowActions: ShortcutModifiers = [.control, .option, .shift]
+
+    /// 「ワークスペースを出す」の選択欄に出す組み合わせ。
+    ///
+    /// 「移す」「固定する」のショートカットがオンの間は、その組み合わせを出さない（同じキーを 2 つの
+    /// 動きに使えない）。ただし、すでにそれを選んでいるなら、選択欄から消えないように残す。
+    static func showChoices(reservesWindowActions: Bool, current: Int) -> [ShortcutModifiers] {
+        choices.filter { !reservesWindowActions || $0 != windowActions || $0.rawValue == current }
+    }
+
+    /// 「移す」「固定する」のショートカットを登録できるか。
+    /// 「ワークスペースを出す」が同じ組み合わせを使っている間は、登録できない。
+    static func canUseWindowActions(show: ShortcutModifiers?) -> Bool {
+        show != windowActions
+    }
+
     /// 設定で選べる組み合わせ。
     ///
     /// 2 つ以上のキーで、Control か Command を含むものだけ。1 つだけの組み合わせは、文字の入力や

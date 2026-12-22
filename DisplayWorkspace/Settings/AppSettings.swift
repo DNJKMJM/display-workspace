@@ -12,6 +12,9 @@ final class AppSettings {
         static let showShortcut = "showShortcutModifiers"
         static let movesOnCommandTab = "movesOnCommandTab"
         static let choosesWindowAfterCommandTab = "choosesWindowAfterCommandTab"
+        static let movesWindowWithShortcut = "movesWindowWithShortcut"
+        static let pinsWindowWithShortcut = "pinsWindowWithShortcut"
+        static let pinnedSelection = "pinnedSelection"
         /// macOS が、アプリの表示言語を決めるのに読むキー。
         static let appleLanguages = "AppleLanguages"
     }
@@ -32,6 +35,12 @@ final class AppSettings {
     private(set) var movesOnCommandTab: Bool
     /// ⌘Tab で選んだアプリにウィンドウが 2 枚以上あるとき、使うウィンドウを選ぶ一覧を出す。
     private(set) var choosesWindowAfterCommandTab: Bool
+    /// ショートカットで、使っているウィンドウを別のワークスペースへ移す。
+    private(set) var movesWindowWithShortcut: Bool
+    /// ショートカットで、使っているウィンドウの固定を付ける・外す。
+    private(set) var pinsWindowWithShortcut: Bool
+    /// 固定したウィンドウが選ばれたときの動き。
+    private(set) var pinnedSelection: WindowTracking.PinnedSelection
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -47,6 +56,26 @@ final class AppSettings {
         movesOnCommandTab = defaults.object(forKey: Key.movesOnCommandTab) as? Bool ?? true
         // 保存が無ければオフ（オンだと、⌘Tab のたびに 1 手増える）。
         choosesWindowAfterCommandTab = defaults.bool(forKey: Key.choosesWindowAfterCommandTab)
+        // 保存が無ければオン（初期値）。
+        movesWindowWithShortcut = defaults.object(forKey: Key.movesWindowWithShortcut) as? Bool ?? true
+        pinsWindowWithShortcut = defaults.object(forKey: Key.pinsWindowWithShortcut) as? Bool ?? true
+        pinnedSelection = defaults.string(forKey: Key.pinnedSelection)
+            .flatMap(WindowTracking.PinnedSelection.init(rawValue:)) ?? .showWorkspace
+    }
+
+    func setMovesWindowWithShortcut(_ value: Bool) {
+        movesWindowWithShortcut = value
+        defaults.set(value, forKey: Key.movesWindowWithShortcut)
+    }
+
+    func setPinsWindowWithShortcut(_ value: Bool) {
+        pinsWindowWithShortcut = value
+        defaults.set(value, forKey: Key.pinsWindowWithShortcut)
+    }
+
+    func setPinnedSelection(_ value: WindowTracking.PinnedSelection) {
+        pinnedSelection = value
+        defaults.set(value.rawValue, forKey: Key.pinnedSelection)
     }
 
     func setChoosesWindowAfterCommandTab(_ value: Bool) {
