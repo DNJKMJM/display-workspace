@@ -15,6 +15,8 @@ struct SettingsView: View {
     let relaunch: () -> Void
     /// 画面の一覧に戻る。
     let back: () -> Void
+    /// パネルを閉じる。
+    let close: () -> Void
 
     /// 保存してある値。
     @State private var saved: SettingsDraft
@@ -27,7 +29,8 @@ struct SettingsView: View {
 
     init(
         settings: AppSettings, displayStore: DisplayStore, workspaces: WorkspaceStore,
-        shortcuts: ShortcutController, state: PanelState, relaunch: @escaping () -> Void, back: @escaping () -> Void
+        shortcuts: ShortcutController, state: PanelState, relaunch: @escaping () -> Void, back: @escaping () -> Void,
+        close: @escaping () -> Void
     ) {
         self.settings = settings
         self.displayStore = displayStore
@@ -36,6 +39,7 @@ struct SettingsView: View {
         self.state = state
         self.relaunch = relaunch
         self.back = back
+        self.close = close
         _saved = State(initialValue: Self.snapshot(of: settings))
     }
 
@@ -327,8 +331,10 @@ struct SettingsView: View {
         for key in Set(old.aliases.keys).union(new.aliases.keys) where old.aliases[key] != new.aliases[key] {
             settings.setAlias(new.aliases[key] ?? "", for: key)
         }
+        var loginFailed = false
         if new.launchesAtLogin != old.launchesAtLogin {
-            loginItemFailed = !LoginItem.setEnabled(new.launchesAtLogin)
+            loginFailed = !LoginItem.setEnabled(new.launchesAtLogin)
+            loginItemFailed = loginFailed
         }
 
         let languageChanged = new.languageCode != old.languageCode
@@ -342,6 +348,9 @@ struct SettingsView: View {
 
         if languageChanged {
             relaunch()
+        } else if !loginFailed, !shortcuts.showFailed, !shortcuts.windowActionsFailed {
+            // 適用できたら、パネルを閉じる。断られた項目があるときは、その表示を見せるために残す。
+            close()
         }
     }
 }

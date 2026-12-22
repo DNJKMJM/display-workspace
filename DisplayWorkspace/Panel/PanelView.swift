@@ -9,12 +9,14 @@ struct PanelView: View {
     let shortcuts: ShortcutController
     let state: PanelState
     let relaunch: () -> Void
+    /// パネルを閉じる。
+    let close: () -> Void
 
     var body: some View {
         if state.showsSettings {
             SettingsView(
                 settings: settings, displayStore: store, workspaces: workspaces, shortcuts: shortcuts,
-                state: state, relaunch: relaunch, back: { state.showsSettings = false }
+                state: state, relaunch: relaunch, back: { state.showsSettings = false }, close: close
             )
         } else {
             list
