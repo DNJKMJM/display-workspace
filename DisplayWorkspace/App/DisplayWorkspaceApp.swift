@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var signalSources: [DispatchSourceSignal] = []
     private var statusItemController: StatusItemController?
     private let windowPicker = WindowPickerController()
+    private let notices = NoticeController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 単体テストは、このアプリの中で動く。テストのための起動では、画面やウィンドウに触る処理を始めない
@@ -37,6 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         workspaces.presentWindowChoices = { [weak self] pid, candidates, displayID, completion in
             self?.presentWindowChoices(pid: pid, candidates: candidates, displayID: displayID, completion: completion)
+        }
+        workspaces.presentNotice = { [weak self] notice, displayID in
+            guard let frame = DisplayProvider.appKitFrame(of: displayID) else { return }
+            self?.notices.show(notice, screenFrame: frame)
         }
         workspaceStore = workspaces
         let shortcuts = ShortcutController(settings: settings, workspaces: workspaces)
@@ -61,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // 名前の無いウィンドウは、アプリの名前で出す。
             WindowPickerItem(
                 id: index, title: candidate.title ?? appName,
-                workspace: candidate.workspace, isMinimized: candidate.isMinimized
+                workspace: candidate.workspace, isMinimized: candidate.isMinimized, isPinned: candidate.isPinned
             )
         }
         windowPicker.show(appName: appName, icon: app?.icon, items: items, screenFrame: frame, completion: completion)

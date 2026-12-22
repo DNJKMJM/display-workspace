@@ -64,6 +64,7 @@ DisplayWorkspace は HTTP の API を持たず、通信もしない。このフ�
 | `NSWorkspace.didLaunchApplicationNotification` / `didTerminateApplicationNotification` | 起動したアプリの通知を受け始める・終了したアプリの分をやめる |
 | `NSWorkspace.didActivateApplicationNotification` | アプリが前面に来たことを知る（しまってあるウィンドウを出すため） |
 | `CGEvent(source:).location` | マウスがある画面を知る |
+| `CGWindowListCopyWindowInfo`（画面に出ているものだけ。`kCGWindowOwnerPID`・`kCGWindowBounds`・`kCGWindowLayer`） | 画面に出ているウィンドウの、手前から順の並びを知る（ショートカットで、そのワークスペースのいちばん手前のウィンドウを使うウィンドウにするため）。ウィンドウの名前や中身は読まないので、画面収録の許可は要らない |
 | `CGDisplayVendorNumber` / `CGDisplayModelNumber` / `CGDisplaySerialNumber` | 画面を見分ける値を作る |
 | `RegisterEventHotKey` / `InstallEventHandler`（Carbon） | どのアプリを使っているときでも効くショートカットの登録。許可は要らない |
 | `SMAppService.mainApp` | ログイン時に起動の登録・解除 |

@@ -15,6 +15,8 @@ struct SettingsView: View {
     let relaunch: () -> Void
     /// 画面の一覧に戻る。
     let back: () -> Void
+    /// パネルを閉じる。
+    let close: () -> Void
 
     /// 保存してある値。
     @State private var saved: SettingsDraft
@@ -27,7 +29,8 @@ struct SettingsView: View {
 
     init(
         settings: AppSettings, displayStore: DisplayStore, workspaces: WorkspaceStore,
-        shortcuts: ShortcutController, state: PanelState, relaunch: @escaping () -> Void, back: @escaping () -> Void
+        shortcuts: ShortcutController, state: PanelState, relaunch: @escaping () -> Void, back: @escaping () -> Void,
+        close: @escaping () -> Void
     ) {
         self.settings = settings
         self.displayStore = displayStore
@@ -36,6 +39,7 @@ struct SettingsView: View {
         self.state = state
         self.relaunch = relaunch
         self.back = back
+        self.close = close
         _saved = State(initialValue: Self.snapshot(of: settings))
     }
 
@@ -115,31 +119,26 @@ struct SettingsView: View {
                         Text(verbatim: "\(count)").tag(count)
                     }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    // 訳が長い言語でも切れないように、ラベルを折り返す。
-                    Toggle(isOn: draftBinding.movesOnCommandTab) {
-                        Text("Bring the app selected with ⌘Command + Tab to the display with the pointer")
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text("New windows and apps selected from the Dock always appear on the display with the pointer.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Toggle(isOn: draftBinding.choosesWindowAfterCommandTab) {
-                        Text("Choose which window to use after ⌘Command + Tab")
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text("When the app has two or more windows, a list appears on the display with the pointer.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                selectionModePicker
             }
 
             Section {
-                shortcutPicker
+                shortcutPicker(
+                    "Show the workspace on the display with the pointer", selection: draftBinding.showShortcut,
+                    choices: ShortcutModifiers.choices(excluding: ShortcutModifiers(rawValue: draft.moveShortcut)),
+                    key: digits, failed: shortcuts.showFailed
+                )
+                shortcutPicker(
+                    "Move the window in use to the workspace", selection: draftBinding.moveShortcut,
+                    choices: ShortcutModifiers.choices(excluding: ShortcutModifiers(rawValue: draft.showShortcut)),
+                    key: digits, failed: shortcuts.moveFailed
+                )
+                shortcutPicker(
+                    "Pin or unpin the window in use", selection: draftBinding.pinShortcut,
+                    choices: ShortcutModifiers.choices(excluding: nil),
+                    key: "0", failed: shortcuts.pinFailed,
+                    note: "A pinned window stays in its workspace when you select its app. Press again to unpin."
+                )
             } header: {
                 Text("Keyboard Shortcuts")
             }
@@ -180,31 +179,62 @@ struct SettingsView: View {
     private static let version =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
 
-    /// 数字キーと一緒に押すキーの選択欄。
+    /// ショートカットの選択肢に出す、数字キーの範囲（ワークスペースの数に合わせる）。
+    private var digits: String {
+        draft.workspaceCount > 1 ? "1–\(draft.workspaceCount)" : "1"
+    }
+
+    /// ショートカットの、一緒に押すキーの選択欄。
+    /// - Parameter key: 組み合わせと一緒に押すキーの表示（数字の範囲か、0）。
     @ViewBuilder
-    private var shortcutPicker: some View {
-        let title: LocalizedStringKey = "Show the workspace on the display with the pointer"
-        let digits = draft.workspaceCount > 1 ? "1–\(draft.workspaceCount)" : "1"
+    private func shortcutPicker(
+        _ title: LocalizedStringKey, selection: Binding<Int>, choices: [ShortcutModifiers], key: String, failed: Bool,
+        note: LocalizedStringKey? = nil
+    ) -> some View {
         // 選択肢が長いので、項目名の下の行に置く（横に並べると、選んだ組み合わせが途中で切れる）。
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
-            Picker(title, selection: draftBinding.showShortcut) {
-                Text("Don’t use").tag(0)
-                ForEach(ShortcutModifiers.choices, id: \.rawValue) { choice in
-                    Text(verbatim: "\(choice.displayName) + \(digits)").tag(choice.rawValue)
+            Picker(title, selection: selection) {
+                ForEach(choices, id: \.rawValue) { choice in
+                    Text(verbatim: "\(choice.displayName) + \(key)").tag(choice.rawValue)
                 }
             }
             .labelsHidden()
             .fixedSize()
+            // 補足は、区切り線で分けずに、同じ行の中に置く。
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        if shortcuts.showFailed {
+        if failed {
             Text("This combination can’t be used")
                 .font(.caption)
                 .foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// アプリを選んだときの動きの選択欄。
+    private var selectionModePicker: some View {
+        let title: LocalizedStringKey = "When an app is selected with ⌘Command + Tab or the Dock"
+        // 選択肢が長いので、項目名の下の行に置く。
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+            Picker(title, selection: draftBinding.selectionMode) {
+                Text("Bring its window to the current workspace").tag(WindowTracking.SelectionMode.bring)
+                Text("Switch to the workspace of its window").tag(WindowTracking.SelectionMode.switchWorkspace)
+                Text("Do nothing").tag(WindowTracking.SelectionMode.off)
+            }
+            .labelsHidden()
+            .fixedSize()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func alias(for display: DisplayInfo) -> Binding<String> {
@@ -221,9 +251,10 @@ struct SettingsView: View {
     static func snapshot(of settings: AppSettings) -> SettingsDraft {
         SettingsDraft(
             workspaceCount: settings.workspaceCount,
-            movesOnCommandTab: settings.movesOnCommandTab,
-            choosesWindowAfterCommandTab: settings.choosesWindowAfterCommandTab,
-            showShortcut: settings.showShortcut?.rawValue ?? 0,
+            selectionMode: settings.selectionMode,
+            showShortcut: settings.showShortcut.rawValue,
+            moveShortcut: settings.moveShortcut.rawValue,
+            pinShortcut: settings.pinShortcut.rawValue,
             aliases: settings.displayAliases,
             languageCode: settings.languageCode ?? "",
             launchesAtLogin: LoginItem.isEnabled
@@ -238,23 +269,27 @@ struct SettingsView: View {
         if new.workspaceCount != old.workspaceCount {
             workspaces.setCount(new.workspaceCount)
         }
-        if new.showShortcut != old.showShortcut {
-            shortcuts.setShow(new.showShortcut == 0 ? nil : ShortcutModifiers(rawValue: new.showShortcut))
-        } else if new.workspaceCount != old.workspaceCount {
-            // 数字キーの範囲が変わるので、登録をやり直す。
+        let shortcutsChanged = new.showShortcut != old.showShortcut || new.moveShortcut != old.moveShortcut
+            || new.pinShortcut != old.pinShortcut
+        if shortcutsChanged {
+            settings.setShowShortcut(ShortcutModifiers(rawValue: new.showShortcut))
+            settings.setMoveShortcut(ShortcutModifiers(rawValue: new.moveShortcut))
+            settings.setPinShortcut(ShortcutModifiers(rawValue: new.pinShortcut))
+        }
+        if shortcutsChanged || new.workspaceCount != old.workspaceCount {
+            // 数字キーの範囲や、組み合わせが変わるので、登録をやり直す。
             shortcuts.apply()
         }
-        if new.movesOnCommandTab != old.movesOnCommandTab {
-            settings.setMovesOnCommandTab(new.movesOnCommandTab)
-        }
-        if new.choosesWindowAfterCommandTab != old.choosesWindowAfterCommandTab {
-            settings.setChoosesWindowAfterCommandTab(new.choosesWindowAfterCommandTab)
+        if new.selectionMode != old.selectionMode {
+            settings.setSelectionMode(new.selectionMode)
         }
         for key in Set(old.aliases.keys).union(new.aliases.keys) where old.aliases[key] != new.aliases[key] {
             settings.setAlias(new.aliases[key] ?? "", for: key)
         }
+        var loginFailed = false
         if new.launchesAtLogin != old.launchesAtLogin {
-            loginItemFailed = !LoginItem.setEnabled(new.launchesAtLogin)
+            loginFailed = !LoginItem.setEnabled(new.launchesAtLogin)
+            loginItemFailed = loginFailed
         }
 
         let languageChanged = new.languageCode != old.languageCode
@@ -268,6 +303,9 @@ struct SettingsView: View {
 
         if languageChanged {
             relaunch()
+        } else if !loginFailed, !shortcuts.anyFailed {
+            // 適用できたら、パネルを閉じる。断られた項目があるときは、その表示を見せるために残す。
+            close()
         }
     }
 }
