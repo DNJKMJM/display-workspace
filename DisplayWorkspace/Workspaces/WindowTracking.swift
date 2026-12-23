@@ -163,6 +163,23 @@ nonisolated enum WindowTracking {
         return secondsSinceDisplaysReturned < wakeSettleAfterDisplaysReturn
     }
 
+    /// スリープの前にあった画面のうち、まだ戻っていないもの。
+    ///
+    /// 同じ型番の画面は見分ける値が同じになるので、個数で数える（2 台あって 1 台だけ戻ったら、1 台が残る）。
+    ///
+    /// - Parameters:
+    ///   - before: スリープの前にあった画面（見分ける値）。
+    ///   - now: 今ある画面（見分ける値）。
+    static func displaysStillMissing<Display: Equatable>(before: [Display], now: [Display]) -> [Display] {
+        var missing = before
+        for display in now {
+            if let index = missing.firstIndex(of: display) {
+                missing.remove(at: index)
+            }
+        }
+        return missing
+    }
+
     /// 候補のうち、いちばん手前にあるウィンドウ。
     ///
     /// macOS が返す「手前から順の一覧」には、アプリと位置しか無い。同じアプリで、位置と大きさが合うものを
