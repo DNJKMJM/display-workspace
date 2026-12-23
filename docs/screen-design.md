@@ -142,7 +142,7 @@ Night Shift の操作:
 │ General                                 │
 │   Language            [ System Default ▾]│
 │   Launch at login               ( ○)    │
-│ Version 1.0.2                           │
+│ Version 1.0.3                           │
 ├─────────────────────────────────────────┤
 │                     [ Revert ] [ Apply ]│  何か変えたときだけ押せる
 └─────────────────────────────────────────┘
