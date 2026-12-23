@@ -111,6 +111,75 @@ nonisolated enum WindowTracking {
         return secondsSinceActivation < activationSettle
     }
 
+    /// 表示場所（Spaces）が切り替わってから、しまってあるウィンドウの記録を変えない時間（秒）。
+    static let spaceChangeSettle: TimeInterval = 2.5
+
+    /// 表示場所（Spaces）が切り替わった直後で、しまってあるウィンドウの記録を変えない間か。
+    ///
+    /// ウィンドウを全画面表示にする・戻すと、macOS がその画面の表示場所を切り替える。このとき、同じアプリの
+    /// しまってあるウィンドウが画面の中へ引き戻されることがある。アプリは前面にあるままなので、
+    /// 「前面に来た直後」の決まりでは守れない。
+    ///
+    /// - Parameters:
+    ///   - isParked: しまってあるウィンドウか。見えているウィンドウは、手で動かしたものなので、いつも記録し直す。
+    ///   - secondsSinceSpaceChange: 表示場所が切り替わってからの秒数。切り替わっていなければ nil。
+    static func holdsRecordAfterSpaceChange(isParked: Bool, secondsSinceSpaceChange: TimeInterval?) -> Bool {
+        guard isParked, let secondsSinceSpaceChange else { return false }
+        return secondsSinceSpaceChange < spaceChangeSettle
+    }
+
+    /// スリープに入る知らせを受けたとき、記録の書き換えを止める前に、今の場所でウィンドウを記録し直すか。
+    ///
+    /// 知らせが届いた時点で、画面がもう外れていることがある。そのとき macOS は、外れた画面のウィンドウを
+    /// 残った画面へ寄せ終えている。その場所で記録し直すと、寄せられたウィンドウが全部、残った画面の
+    /// ワークスペースに入ってしまう。画面が 1 台も減っていないときだけ、記録し直す。
+    ///
+    /// - Parameters:
+    ///   - known: アプリが覚えている画面。
+    ///   - online: 今つながっている画面。
+    static func recordsBeforeSleep<Display: Hashable>(known: Set<Display>, online: Set<Display>) -> Bool {
+        known.isSubset(of: online)
+    }
+
+    /// スリープを解除してから、記録の書き換えを止めておく時間の上限（秒）。
+    static let wakeSettleLimit: TimeInterval = 60
+    /// スリープの前にあった画面が全部戻ってから、記録の書き換えを止めておく時間（秒）。
+    static let wakeSettleAfterDisplaysReturn: TimeInterval = 5
+
+    /// スリープを解除したあと、いつもの戻し直し（10 秒）を終えても、まだ戻し直しを続けるか。
+    ///
+    /// 外付けの画面は、解除から 10 秒より遅れて戻ることがある。戻るまでの間と、戻った直後は、macOS が
+    /// ウィンドウを別の画面へ寄せたり戻したりする。スリープの前にあった画面が全部戻って少したつまで続ける。
+    /// スリープ中に画面を抜いたときは戻ってこないので、上限で終える。
+    ///
+    /// - Parameters:
+    ///   - secondsSinceWake: 解除からの秒数。
+    ///   - secondsSinceDisplaysReturned: スリープの前にあった画面が全部そろってからの秒数。そろっていなければ nil。
+    static func continuesSettlingAfterWake(
+        secondsSinceWake: TimeInterval, secondsSinceDisplaysReturned: TimeInterval?
+    ) -> Bool {
+        guard secondsSinceWake < wakeSettleLimit else { return false }
+        guard let secondsSinceDisplaysReturned else { return true }
+        return secondsSinceDisplaysReturned < wakeSettleAfterDisplaysReturn
+    }
+
+    /// スリープの前にあった画面のうち、まだ戻っていないもの。
+    ///
+    /// 同じ型番の画面は見分ける値が同じになるので、個数で数える（2 台あって 1 台だけ戻ったら、1 台が残る）。
+    ///
+    /// - Parameters:
+    ///   - before: スリープの前にあった画面（見分ける値）。
+    ///   - now: 今ある画面（見分ける値）。
+    static func displaysStillMissing<Display: Equatable>(before: [Display], now: [Display]) -> [Display] {
+        var missing = before
+        for display in now {
+            if let index = missing.firstIndex(of: display) {
+                missing.remove(at: index)
+            }
+        }
+        return missing
+    }
+
     /// 候補のうち、いちばん手前にあるウィンドウ。
     ///
     /// macOS が返す「手前から順の一覧」には、アプリと位置しか無い。同じアプリで、位置と大きさが合うものを

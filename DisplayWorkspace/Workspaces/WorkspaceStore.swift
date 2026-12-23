@@ -140,6 +140,15 @@ final class WorkspaceStore {
     /// スリープを解除してから、ウィンドウを元のワークスペースへ戻し直す間隔（合わせて 10 秒）。
     /// macOS がウィンドウを引き戻すのが解除の少しあとになることがあるので、何度か繰り返す。
     private static let wakePasses: [Duration] = [.milliseconds(500), .milliseconds(1500), .seconds(3), .seconds(5)]
+    /// スリープの前にあった画面がまだ戻っていない間・戻った直後に、戻し直しを続ける間隔。
+    private static let extraWakePass: Duration = .seconds(2)
+    /// スリープの前にあった画面（見分ける値。同じ型番が 2 台あれば 2 つ入る）。
+    @ObservationIgnored private var displaysBeforeSleep: [String] = []
+    /// スリープの前にあった画面が、解除のあとに全部そろった時刻。そろっていなければ nil。
+    @ObservationIgnored private var displaysReturnedAt: Date?
+    /// 表示場所（Spaces）が最後に切り替わった時刻。しまってあるウィンドウがあるときだけ入る。
+    @ObservationIgnored private var lastSpaceChange: Date?
+    @ObservationIgnored private var pendingSpaceChangePasses: Task<Void, Never>?
     /// パネルを開いている間、許可が出たかを見に行く間隔。
     private static let trustPollInterval: Duration = .seconds(1)
 
@@ -211,6 +220,12 @@ final class WorkspaceStore {
                 MainActor.assumeIsolated { self?.systemDidWake() }
             })
         }
+        // ウィンドウを全画面表示にした・戻した、Mission Control で表示場所を替えた。
+        sleepObservers.append(center.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.activeSpaceDidChange() }
+        })
         refreshTrust()
     }
 
@@ -409,6 +424,7 @@ final class WorkspaceStore {
                 let found = WindowTracking.resolve(
                     workspace: tracked.workspace, visibleHere: screen.flatMap { layout.visible[$0.id] },
                     isSettling: isSettling || holdsRecordAfterActivation(window, isParked: tracked.parked != nil)
+                        || holdsRecordAfterSpaceChange(isParked: tracked.parked != nil)
                 )
                 if case .adopt(let visible) = found {
                     tracked.workspace = visible
@@ -987,12 +1003,23 @@ final class WorkspaceStore {
     private func systemWillSleep() {
         guard isTrusted else { return }
         pendingWake?.cancel()
+        wokeAt = nil
         if !isSettling {
+            // 知らせが届いた時点で、画面がもう外れていることがある。そのときは、残った画面へ寄せられた
+            // ウィンドウを記録し直さないように、先に書き換えを止める。
+            let recordsFirst = WindowTracking.recordsBeforeSleep(
+                known: Set(displayStore.displays.map(\.id)),
+                online: Set(DisplayProvider.currentDisplays().map(\.id))
+            )
+            if !recordsFirst {
+                settlingUntil = .distantFuture
+            }
             sync()
             framesBeforeSleep = [:]
             for (window, tracked) in windows where tracked.parked == nil {
                 framesBeforeSleep[window] = WindowProvider.frame(of: window)
             }
+            displaysBeforeSleep = usableDisplays().map(\.stableKey)
         }
         settlingUntil = .distantFuture
     }
@@ -1000,8 +1027,14 @@ final class WorkspaceStore {
     /// Mac か画面がスリープから戻った。ウィンドウを、スリープの前のワークスペースへ戻し直す。
     private func systemDidWake() {
         guard isTrusted else { return }
-        settlingUntil = Date().addingTimeInterval(60)
-        wokeAt = Date()
+        let woke = Date()
+        // 下の戻し直しが終わらなかったときの保険（戻し直しの上限より長くする）。
+        settlingUntil = woke.addingTimeInterval(WindowTracking.wakeSettleLimit + 30)
+        // 解除の知らせは、Mac の復帰と画面の復帰で 2 回届くことがある。2 回目で時刻を上書きすると、
+        // その間のドラッグが「解除より前」になり、動かしたウィンドウが元の画面へ戻される。
+        wokeAt = wokeAt ?? woke
+        displaysReturnedAt = nil
+        noteDisplaysAfterWake()
         pendingWake?.cancel()
         pendingWake = Task { [weak self] in
             for delay in Self.wakePasses {
@@ -1009,11 +1042,37 @@ final class WorkspaceStore {
                 guard !Task.isCancelled, let self else { return }
                 self.putWindowsBackAfterWake()
             }
+            // 外付けの画面が遅れて戻る・戻った直後は、まだ macOS がウィンドウを寄せたり戻したりする。
+            // スリープの前にあった画面がそろって少したつまで、戻し直しを続ける（上限つき）。
+            while true {
+                guard !Task.isCancelled, let self else { return }
+                guard WindowTracking.continuesSettlingAfterWake(
+                    secondsSinceWake: Date().timeIntervalSince(woke),
+                    secondsSinceDisplaysReturned: self.displaysReturnedAt.map { Date().timeIntervalSince($0) }
+                ) else { break }
+                try? await Task.sleep(for: Self.extraWakePass)
+                guard !Task.isCancelled else { return }
+                self.putWindowsBackAfterWake()
+            }
             guard let self else { return }
             self.settlingUntil = nil
             self.wokeAt = nil
             self.framesBeforeSleep = [:]
+            self.displaysBeforeSleep = []
+            self.displaysReturnedAt = nil
             self.sync()
+        }
+    }
+
+    /// スリープの前にあった画面が、全部そろっているかを確かめ、そろった時刻を覚える。
+    private func noteDisplaysAfterWake() {
+        let missing = WindowTracking.displaysStillMissing(
+            before: displaysBeforeSleep, now: usableDisplays().map(\.stableKey)
+        )
+        if !missing.isEmpty {
+            displaysReturnedAt = nil
+        } else if displaysReturnedAt == nil {
+            displaysReturnedAt = Date()
         }
     }
 
@@ -1026,6 +1085,7 @@ final class WorkspaceStore {
     private func putWindowsBackAfterWake() {
         guard isTrusted else { return }
         reconcileLayout()
+        noteDisplaysAfterWake()
         sync()
         applyLayout(reparking: true)
         guard WindowTracking.returnsToItsDisplayAfterWake(
@@ -1050,6 +1110,36 @@ final class WorkspaceStore {
                 )
             }
         }
+    }
+
+    // MARK: - 表示場所（Spaces）の切り替え
+
+    /// 表示場所（Spaces）が切り替わった（ウィンドウを全画面表示にした・戻した、Mission Control で替えた）。
+    ///
+    /// このとき、しまってあるウィンドウが画面の中へ引き戻されることがある。しばらくの間は記録を変えずに、
+    /// ウィンドウのほうをしまい直す（アプリが前面に来た直後と同じ扱い）。
+    private func activeSpaceDidChange() {
+        pendingSpaceChangePasses?.cancel()
+        guard isTrusted, windows.contains(where: { $0.value.parked != nil }) else {
+            lastSpaceChange = nil
+            return
+        }
+        lastSpaceChange = Date()
+        pendingSpaceChangePasses = Task { [weak self] in
+            for delay in Self.activationPasses {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self, self.isTrusted else { return }
+                self.sync()
+                self.applyLayout(reparking: true)
+            }
+        }
+    }
+
+    /// 表示場所が切り替わったばかりで、しまってあるウィンドウの記録を変えない間か。
+    private func holdsRecordAfterSpaceChange(isParked: Bool) -> Bool {
+        WindowTracking.holdsRecordAfterSpaceChange(
+            isParked: isParked, secondsSinceSpaceChange: lastSpaceChange.map { Date().timeIntervalSince($0) }
+        )
     }
 
     /// Dock の、いま前面にあるアプリのアイコンが押されたら、選び直しとして扱う。
