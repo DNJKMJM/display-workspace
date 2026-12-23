@@ -72,6 +72,7 @@ DisplayWorkspace は HTTP の API を持たず、通信もしない。このフ�
 | `DistributedNotificationCenter`（`com.apple.accessibility.api`） | システム設定でアクセシビリティの許可が切り替わったことを知る。公開の API だが、通知の名前は公式の説明に載っていない。届かなくても、パネルを開いている間の読み直しと「起動し直す」ボタンで補う |
 | `NSScreen.localizedName` | モニター名 |
 | `NSApplication.didChangeScreenParametersNotification` | 抜き差し・解像度変更の検知 |
+| `NSWorkspace.activeSpaceDidChangeNotification` | 表示場所（Spaces）の切り替えの検知（全画面表示にした・戻した）。引き戻されたウィンドウをしまい直す |
 
 ### 使っている macOS の API（非公開）
 
