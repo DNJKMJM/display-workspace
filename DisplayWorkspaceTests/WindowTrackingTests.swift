@@ -156,6 +156,21 @@ struct WindowTrackingTests {
         ))
     }
 
+    // 公開前のレビュー（2026-12-23）: 「スリープの前にあった画面がそろったか」の数え方。ここを間違えると、
+    // 戻し直しが早く終わるか、毎回上限まで続く。
+    @Test func displaysStillMissingCountsDisplaysOfTheSameModel() {
+        // 全部戻った（並びが違ってもよい）。
+        #expect(WindowTracking.displaysStillMissing(before: ["a", "b"], now: ["b", "a"]).isEmpty)
+        // 外付けがまだ戻っていない。
+        #expect(WindowTracking.displaysStillMissing(before: ["a", "b"], now: ["a"]) == ["b"])
+        // 同じ型番が 2 台あって、1 台だけ戻った。
+        #expect(WindowTracking.displaysStillMissing(before: ["a", "b", "b"], now: ["a", "b"]) == ["b"])
+        // スリープ中に足した画面は数えない。
+        #expect(WindowTracking.displaysStillMissing(before: ["a"], now: ["a", "c"]).isEmpty)
+        // スリープの前の画面を覚えていなければ、そろっている扱い。
+        #expect(WindowTracking.displaysStillMissing(before: [String](), now: ["a"]).isEmpty)
+    }
+
     @Test func pinnedWindowIsNotMovedByTheShortcut() {
         #expect(WindowTracking.move(from: 0, to: 2, isPinned: true) == .notifyPinned(0))
         #expect(WindowTracking.move(from: 0, to: 0, isPinned: true) == .notifyPinned(0))

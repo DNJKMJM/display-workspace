@@ -1003,6 +1003,7 @@ final class WorkspaceStore {
     private func systemWillSleep() {
         guard isTrusted else { return }
         pendingWake?.cancel()
+        wokeAt = nil
         if !isSettling {
             // 知らせが届いた時点で、画面がもう外れていることがある。そのときは、残った画面へ寄せられた
             // ウィンドウを記録し直さないように、先に書き換えを止める。
@@ -1029,7 +1030,9 @@ final class WorkspaceStore {
         let woke = Date()
         // 下の戻し直しが終わらなかったときの保険（戻し直しの上限より長くする）。
         settlingUntil = woke.addingTimeInterval(WindowTracking.wakeSettleLimit + 30)
-        wokeAt = woke
+        // 解除の知らせは、Mac の復帰と画面の復帰で 2 回届くことがある。2 回目で時刻を上書きすると、
+        // その間のドラッグが「解除より前」になり、動かしたウィンドウが元の画面へ戻される。
+        wokeAt = wokeAt ?? woke
         displaysReturnedAt = nil
         noteDisplaysAfterWake()
         pendingWake?.cancel()
@@ -1063,12 +1066,9 @@ final class WorkspaceStore {
 
     /// スリープの前にあった画面が、全部そろっているかを確かめ、そろった時刻を覚える。
     private func noteDisplaysAfterWake() {
-        var missing = displaysBeforeSleep
-        for key in usableDisplays().map(\.stableKey) {
-            if let index = missing.firstIndex(of: key) {
-                missing.remove(at: index)
-            }
-        }
+        let missing = WindowTracking.displaysStillMissing(
+            before: displaysBeforeSleep, now: usableDisplays().map(\.stableKey)
+        )
         if !missing.isEmpty {
             displaysReturnedAt = nil
         } else if displaysReturnedAt == nil {
