@@ -113,6 +113,49 @@ struct WindowTrackingTests {
         #expect(!WindowTracking.holdsRecord(isParked: true, secondsSinceActivation: nil))
     }
 
+    // 再発防止（2026-12-23）: 内蔵の画面の Chrome を全画面表示にしたら、ワークスペース 3 にしまってあった
+    // Chrome のウィンドウが、出ていたワークスペース 2 に入った。アプリは前面にあるままなので、
+    // 「前面に来た直後」の決まりでは守れなかった。
+    @Test func parkedWindowKeepsItsRecordRightAfterTheSpaceChanges() {
+        #expect(WindowTracking.holdsRecordAfterSpaceChange(isParked: true, secondsSinceSpaceChange: 0.4))
+        #expect(!WindowTracking.holdsRecordAfterSpaceChange(
+            isParked: true, secondsSinceSpaceChange: WindowTracking.spaceChangeSettle
+        ))
+        #expect(!WindowTracking.holdsRecordAfterSpaceChange(isParked: true, secondsSinceSpaceChange: nil))
+        // 見えているウィンドウを別の画面へドラッグしたときは、すぐ記録し直す。
+        #expect(!WindowTracking.holdsRecordAfterSpaceChange(isParked: false, secondsSinceSpaceChange: 0.4))
+    }
+
+    // 再発防止（2026-12-23）: 内蔵と外付けでスリープさせて解除したら、外付けのワークスペース 2 と 3 の
+    // ウィンドウが、内蔵のワークスペース 1 に集まった。スリープに入る知らせが届いた時点で外付けが外れていて、
+    // 内蔵へ寄せられたウィンドウを、その場所で記録し直していた。
+    @Test func windowsAreNotRecordedBeforeSleepOnceADisplayIsGone() {
+        #expect(!WindowTracking.recordsBeforeSleep(known: [1, 2], online: [1]))
+        #expect(!WindowTracking.recordsBeforeSleep(known: [1, 2], online: []))
+        #expect(WindowTracking.recordsBeforeSleep(known: [1, 2], online: [1, 2]))
+        // 増えているだけなら、寄せられたウィンドウは無い。
+        #expect(WindowTracking.recordsBeforeSleep(known: [1], online: [1, 2]))
+    }
+
+    // 再発防止（2026-12-23）: 同じ障害のもう 1 つの道。外付けが解除から 10 秒より遅れて戻ると、
+    // 戻し直しが終わったあとに寄せられたウィンドウが、内蔵のワークスペースに入る。
+    @Test func settlingContinuesAfterWakeUntilTheDisplaysAreBack() {
+        // まだ戻っていない。
+        #expect(WindowTracking.continuesSettlingAfterWake(secondsSinceWake: 10, secondsSinceDisplaysReturned: nil))
+        // 戻った直後。
+        #expect(WindowTracking.continuesSettlingAfterWake(secondsSinceWake: 20, secondsSinceDisplaysReturned: 1))
+        // 戻って落ち着いた。
+        #expect(!WindowTracking.continuesSettlingAfterWake(
+            secondsSinceWake: 20, secondsSinceDisplaysReturned: WindowTracking.wakeSettleAfterDisplaysReturn
+        ))
+        // 最初からそろっていれば、いつもの 10 秒で終わる。
+        #expect(!WindowTracking.continuesSettlingAfterWake(secondsSinceWake: 10, secondsSinceDisplaysReturned: 10))
+        // スリープ中に抜かれた画面は戻らない。上限で終える。
+        #expect(!WindowTracking.continuesSettlingAfterWake(
+            secondsSinceWake: WindowTracking.wakeSettleLimit, secondsSinceDisplaysReturned: nil
+        ))
+    }
+
     @Test func pinnedWindowIsNotMovedByTheShortcut() {
         #expect(WindowTracking.move(from: 0, to: 2, isPinned: true) == .notifyPinned(0))
         #expect(WindowTracking.move(from: 0, to: 0, isPinned: true) == .notifyPinned(0))
