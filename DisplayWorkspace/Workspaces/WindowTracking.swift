@@ -180,6 +180,35 @@ nonisolated enum WindowTracking {
         return missing
     }
 
+    /// 使える画面の顔ぶれが変わったか（増えた・減った・入れ替わった）。解像度や並びだけの変更は、変わっていない。
+    ///
+    /// 同じ型番の画面は見分ける値が同じになるので、個数で比べる。
+    ///
+    /// - Parameters:
+    ///   - before: これまであった画面（見分ける値）。
+    ///   - now: 今ある画面（見分ける値）。
+    static func displaySetChanged<Display: Equatable>(before: [Display], now: [Display]) -> Bool {
+        !displaysStillMissing(before: before, now: now).isEmpty
+            || !displaysStillMissing(before: now, now: before).isEmpty
+    }
+
+    /// 使える画面の顔ぶれが変わってから、記録の書き換えを止めておく時間の上限（秒）。
+    /// 戻し直しは 10 秒で終わり、そこで書き換えを再開する。これは、戻し直しが終わらなかったときの保険。
+    static let displayChangeSettleLimit: TimeInterval = 15
+
+    /// 使える画面の顔ぶれが変わった直後で、見つけた場所でウィンドウを記録し直さない間か。
+    ///
+    /// 画面が増えた・減った直後は、macOS が、ウィンドウを別の画面へ寄せたり、しまってあるウィンドウを画面の
+    /// 中へ引き戻したりする。これは、スリープの知らせと関係なく起きる（スリープを解除して、外付けの画面が
+    /// 数秒遅れて点いたときも、ただの抜き差しでも）。スリープの知らせからの時間で守ると、長いスリープの間に
+    /// 守りが切れていることがあるので、画面の顔ぶれが変わったこと自体をきっかけにする。
+    ///
+    /// - Parameter secondsSinceDisplayChange: 顔ぶれが変わってからの秒数。戻し直しを終えていれば nil。
+    static func holdsRecordAfterDisplayChange(secondsSinceDisplayChange: TimeInterval?) -> Bool {
+        guard let secondsSinceDisplayChange else { return false }
+        return secondsSinceDisplayChange < displayChangeSettleLimit
+    }
+
     /// 候補のうち、いちばん手前にあるウィンドウ。
     ///
     /// macOS が返す「手前から順の一覧」には、アプリと位置しか無い。同じアプリで、位置と大きさが合うものを

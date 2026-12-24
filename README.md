@@ -121,14 +121,24 @@ Pin a window when you have decided where it lives and do not want it to follow y
 
 ## What input DisplayWorkspace watches
 
-To open windows on the display with the pointer, and to receive its shortcuts, DisplayWorkspace watches only the things below. Nothing is recorded, stored, or sent.
+To open windows on the display with the pointer, and to receive its shortcuts, DisplayWorkspace watches only the things below. None of it is stored or sent.
 
 - Mouse button presses and releases (to decide where a window restored from the Dock appears, and to know that a window was chosen from an app’s Dock menu)
 - The ⌘ and Tab keys (to know that an app was chosen with ⌘Tab). No other key is read
 - The shortcuts chosen in Settings (Control + Option + number, and so on). They are registered with macOS, which tells DisplayWorkspace only when one of those combinations is pressed
 - For 10 seconds after the Mac wakes from sleep (up to 60 seconds while an external display is still coming back), how long ago the mouse was last dragged (so that a window you just moved is not put back on its old display). Where you dragged is not read
 
+- The same thing as after waking from sleep, for 10 seconds after a display is connected or disconnected
+
 While the window list after ⌘Tab is open, it receives the keys you press, like any window you type in.
+
+### What is written to the Mac’s log
+
+So that a problem can be traced, DisplayWorkspace writes one line to the macOS log when the Mac goes to sleep or wakes, when a display is added or removed, and when a window is recorded into a different workspace. A line holds only the name of the event and numbers (how many displays, which workspace number, how many windows). App names, window titles, display names, keys, and pointer positions are never written. The log stays on this Mac; DisplayWorkspace does not read it back or send it anywhere, and macOS removes old entries on its own. You can read it yourself in Terminal:
+
+```bash
+log show --last 12h --predicate 'subsystem == "io.github.displayworkspace.app"'
+```
 
 ## Languages
 
