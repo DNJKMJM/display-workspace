@@ -146,6 +146,11 @@ final class WorkspaceStore {
     @ObservationIgnored private var displaysBeforeSleep: [String] = []
     /// スリープの前にあった画面が、解除のあとに全部そろった時刻。そろっていなければ nil。
     @ObservationIgnored private var displaysReturnedAt: Date?
+    /// 最後に見た、使える画面（見分ける値）。顔ぶれが変わったかを見分けるため。
+    @ObservationIgnored private var knownDisplays: [String] = []
+    /// 使える画面の顔ぶれが変わった時刻。戻し直しを終えたら nil。
+    @ObservationIgnored private var displaysChangedAt: Date?
+    @ObservationIgnored private var pendingDisplayPasses: Task<Void, Never>?
     /// 表示場所（Spaces）が最後に切り替わった時刻。しまってあるウィンドウがあるときだけ入る。
     @ObservationIgnored private var lastSpaceChange: Date?
     @ObservationIgnored private var pendingSpaceChangePasses: Task<Void, Never>?
@@ -211,13 +216,15 @@ final class WorkspaceStore {
         }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+            let screensOnly = name == NSWorkspace.screensDidSleepNotification
             sleepObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.systemWillSleep() }
+                MainActor.assumeIsolated { self?.systemWillSleep(screensOnly: screensOnly) }
             })
         }
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            let screensOnly = name == NSWorkspace.screensDidWakeNotification
             sleepObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.systemDidWake() }
+                MainActor.assumeIsolated { self?.systemDidWake(screensOnly: screensOnly) }
             })
         }
         // ウィンドウを全画面表示にした・戻した、Mission Control で表示場所を替えた。
@@ -260,6 +267,7 @@ final class WorkspaceStore {
         guard trusted != isTrusted else { return }
         isTrusted = trusted
         if trusted {
+            knownDisplays = usableDisplays().map(\.stableKey)
             reconcileLayout()
             sync()
             watcher.start()
@@ -406,6 +414,7 @@ final class WorkspaceStore {
 
         var latest: [WindowRef: Tracked] = [:]
         var returned: [(window: WindowRef, workspace: Int, screen: Screen?)] = []
+        var adopted: [[Int]: Int] = [:]
         for window in WindowProvider.windows() {
             guard let frame = WindowProvider.frame(of: window) else { continue }
             let screen = WindowPlacement.index(ofDisplayContaining: frame, in: bounds).map { all[$0] }
@@ -427,6 +436,7 @@ final class WorkspaceStore {
                         || holdsRecordAfterSpaceChange(isParked: tracked.parked != nil)
                 )
                 if case .adopt(let visible) = found {
+                    adopted[[tracked.workspace, visible, tracked.parked == nil ? 0 : 1], default: 0] += 1
                     tracked.workspace = visible
                     tracked.parked = nil
                 }
@@ -460,6 +470,11 @@ final class WorkspaceStore {
             if remembers { pinnedAway[window] = tracked.workspace }
         }
         windows = latest
+        for (key, count) in adopted {
+            EventLog.note("adopt", [
+                "from": key[0] + 1, "to": key[1] + 1, "wasParked": key[2], "windows": count, "displays": all.count,
+            ])
+        }
 
         guard !pinnedAway.isEmpty else { return }
         for item in returned {
@@ -565,11 +580,54 @@ final class WorkspaceStore {
     // MARK: - きっかけ
 
     /// 画面の構成が変わった（抜き差し・オン/オフ・解像度）。
+    ///
+    /// 使える画面の顔ぶれが変わったら、10 秒の間は、見つけた場所でウィンドウを記録し直さず、元の
+    /// ワークスペースへ戻し直す（スリープを解除したときと同じ扱い。macOS は、画面が増えた・減ったあとに、
+    /// ウィンドウを寄せたり引き戻したりする）。
     private func displaysDidChange() {
         guard isTrusted else { return }
+        let now = usableDisplays().map(\.stableKey)
+        let changed = WindowTracking.displaySetChanged(before: knownDisplays, now: now)
+        EventLog.note("displays", ["before": knownDisplays.count, "now": now.count, "changed": changed ? 1 : 0])
+        knownDisplays = now
+        if changed {
+            displaysChangedAt = Date()
+        }
         reconcileLayout()
         applyLayout(reparking: true)
         sync()
+        logRecords("displays-applied")
+        guard changed else { return }
+        pendingDisplayPasses?.cancel()
+        pendingDisplayPasses = Task { [weak self] in
+            for delay in Self.wakePasses {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self, self.isTrusted else { return }
+                self.putWindowsBack()
+            }
+            guard let self else { return }
+            self.displaysChangedAt = nil
+            self.sync()
+            self.logRecords("displays-settled")
+        }
+    }
+
+    /// 今の割り当てと、ワークスペースごとのウィンドウの枚数を、ログに残す（原因を調べるため）。
+    private func logRecords(_ event: StaticString) {
+        var visible = 0
+        var parked = 0
+        for tracked in windows.values {
+            if tracked.parked == nil { visible += 1 } else { parked += 1 }
+        }
+        EventLog.note(event, [
+            "displays": usableDisplays().count, "visible": visible, "parked": parked,
+            "settling": isSettling ? 1 : 0,
+        ])
+        for workspace in 0..<layout.count {
+            let count = windows.values.count { $0.workspace == workspace }
+            let shown = layout.display(showing: workspace) != nil
+            EventLog.note("workspace", ["number": workspace + 1, "windows": count, "shown": shown ? 1 : 0])
+        }
     }
 
     /// どこかのアプリで、ウィンドウが開いた・最小化から戻った。
@@ -993,15 +1051,21 @@ final class WorkspaceStore {
 
     /// スリープの前後か、解除の直後か。
     private var isSettling: Bool {
-        settlingUntil.map { Date() < $0 } ?? false
+        if let settlingUntil, Date() < settlingUntil { return true }
+        return WindowTracking.holdsRecordAfterDisplayChange(
+            secondsSinceDisplayChange: displaysChangedAt.map { Date().timeIntervalSince($0) }
+        )
     }
 
     /// Mac か画面がスリープに入る。
     ///
     /// スリープの前後に、macOS は、しまってあるウィンドウを画面の中へ引き戻したり、ウィンドウを別の画面へ
     /// 寄せたりする。解除して落ち着くまで、見つけた場所でウィンドウを記録し直すのを止める。
-    private func systemWillSleep() {
+    private func systemWillSleep(screensOnly: Bool) {
         guard isTrusted else { return }
+        EventLog.note("sleep", [
+            "screensOnly": screensOnly ? 1 : 0, "displays": usableDisplays().count, "settling": isSettling ? 1 : 0,
+        ])
         pendingWake?.cancel()
         wokeAt = nil
         if !isSettling {
@@ -1020,14 +1084,19 @@ final class WorkspaceStore {
                 framesBeforeSleep[window] = WindowProvider.frame(of: window)
             }
             displaysBeforeSleep = usableDisplays().map(\.stableKey)
+            logRecords("sleep-recorded")
         }
         settlingUntil = .distantFuture
     }
 
     /// Mac か画面がスリープから戻った。ウィンドウを、スリープの前のワークスペースへ戻し直す。
-    private func systemDidWake() {
+    private func systemDidWake(screensOnly: Bool) {
         guard isTrusted else { return }
         let woke = Date()
+        EventLog.note("wake", [
+            "screensOnly": screensOnly ? 1 : 0, "displays": usableDisplays().count,
+            "displaysBeforeSleep": displaysBeforeSleep.count,
+        ])
         // 下の戻し直しが終わらなかったときの保険（戻し直しの上限より長くする）。
         settlingUntil = woke.addingTimeInterval(WindowTracking.wakeSettleLimit + 30)
         // 解除の知らせは、Mac の復帰と画面の復帰で 2 回届くことがある。2 回目で時刻を上書きすると、
@@ -1040,7 +1109,7 @@ final class WorkspaceStore {
             for delay in Self.wakePasses {
                 try? await Task.sleep(for: delay)
                 guard !Task.isCancelled, let self else { return }
-                self.putWindowsBackAfterWake()
+                self.putWindowsBack()
             }
             // 外付けの画面が遅れて戻る・戻った直後は、まだ macOS がウィンドウを寄せたり戻したりする。
             // スリープの前にあった画面がそろって少したつまで、戻し直しを続ける（上限つき）。
@@ -1052,15 +1121,20 @@ final class WorkspaceStore {
                 ) else { break }
                 try? await Task.sleep(for: Self.extraWakePass)
                 guard !Task.isCancelled else { return }
-                self.putWindowsBackAfterWake()
+                self.putWindowsBack()
             }
             guard let self else { return }
+            EventLog.note("wake-settled", [
+                "seconds": Int(Date().timeIntervalSince(woke)),
+                "displaysReturned": self.displaysReturnedAt == nil ? 0 : 1,
+            ])
             self.settlingUntil = nil
             self.wokeAt = nil
             self.framesBeforeSleep = [:]
             self.displaysBeforeSleep = []
             self.displaysReturnedAt = nil
             self.sync()
+            self.logRecords("wake-records")
         }
     }
 
@@ -1076,20 +1150,21 @@ final class WorkspaceStore {
         }
     }
 
-    /// スリープの前のワークスペースへ、ウィンドウを戻す。
+    /// スリープの前・画面の顔ぶれが変わる前のワークスペースへ、ウィンドウを戻す。
     ///
     /// - しまってあったのに画面の中へ引き戻されたウィンドウは、しまい直す
     /// - 出ているワークスペースのウィンドウが別の画面へ寄せられていたら、そのワークスペースの画面へ戻す
-    ///   （スリープの前の位置が分かれば、その位置へ）。解除のあとにマウスでドラッグしていたら、これはしない
-    ///   （利用者が自分で別の画面へ動かしたウィンドウを、戻してしまわないように）
-    private func putWindowsBackAfterWake() {
+    ///   （スリープの前の位置が分かれば、その位置へ）。解除のあと・顔ぶれが変わったあとにマウスでドラッグ
+    ///   していたら、これはしない（利用者が自分で別の画面へ動かしたウィンドウを、戻してしまわないように）
+    private func putWindowsBack() {
         guard isTrusted else { return }
         reconcileLayout()
         noteDisplaysAfterWake()
         sync()
         applyLayout(reparking: true)
         guard WindowTracking.returnsToItsDisplayAfterWake(
-            secondsSinceWake: wokeAt.map { Date().timeIntervalSince($0) },
+            secondsSinceWake: [wokeAt, displaysChangedAt].compactMap { $0 }.min()
+                .map { Date().timeIntervalSince($0) },
             secondsSinceLastDrag: WindowProvider.secondsSinceLastDrag()
         ) else { return }
         let all = screens()

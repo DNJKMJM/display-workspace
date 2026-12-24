@@ -171,6 +171,45 @@ struct WindowTrackingTests {
         #expect(WindowTracking.displaysStillMissing(before: [String](), now: ["a"]).isEmpty)
     }
 
+    /// 再発防止（2026-12-24）: 長いスリープのあとに解除すると、外付けのワークスペース 2 と 3 のウィンドウが、
+    /// 内蔵のワークスペース 1 に集まった（v1.0.3 でも起きた）。守りがスリープの知らせからの時間で決まって
+    /// いて、外付けの画面が遅れて点いたときには切れていることがあった。画面の顔ぶれが変わったこと自体を
+    /// きっかけに、記録の書き換えを止める。
+    @Test func recordsAreHeldAfterTheSetOfDisplaysChanges() {
+        // 外付けが点いた直後・戻し直しの最中は、見つけた場所で記録し直さない。
+        #expect(WindowTracking.holdsRecordAfterDisplayChange(secondsSinceDisplayChange: 0))
+        #expect(WindowTracking.holdsRecordAfterDisplayChange(secondsSinceDisplayChange: 10))
+        // 戻し直しを終えた（nil）・終わらないまま上限を過ぎたら、いつもの調べ直しに戻る。
+        #expect(!WindowTracking.holdsRecordAfterDisplayChange(secondsSinceDisplayChange: nil))
+        #expect(!WindowTracking.holdsRecordAfterDisplayChange(
+            secondsSinceDisplayChange: WindowTracking.displayChangeSettleLimit
+        ))
+        // この間は、別のワークスペースを出している画面で見つけても、記録を変えずに、ウィンドウのほうを戻す。
+        let held = WindowTracking.holdsRecordAfterDisplayChange(secondsSinceDisplayChange: 3)
+        #expect(WindowTracking.resolve(workspace: 1, visibleHere: 0, isSettling: held) == .putBack)
+    }
+
+    /// 同じ再発防止: 守りを始めるのは、画面が増えた・減ったときだけ。解像度や並びを変えただけでは始めない
+    /// （始めると、そのたびに 10 秒、手で動かしたウィンドウの記録が遅れる）。
+    @Test func displaySetChangesOnlyWhenADisplayIsAddedOrRemoved() {
+        // 外付けが点いた・消えた。
+        #expect(WindowTracking.displaySetChanged(before: ["a"], now: ["a", "b"]))
+        #expect(WindowTracking.displaySetChanged(before: ["a", "b"], now: ["a"]))
+        // 別の画面に入れ替わった。
+        #expect(WindowTracking.displaySetChanged(before: ["a", "b"], now: ["a", "c"]))
+        // 同じ型番の 2 台目が増えた。
+        #expect(WindowTracking.displaySetChanged(before: ["a", "b"], now: ["a", "b", "b"]))
+        // 顔ぶれは同じ（並びが違うだけ）。
+        #expect(!WindowTracking.displaySetChanged(before: ["a", "b"], now: ["b", "a"]))
+        #expect(!WindowTracking.displaySetChanged(before: [String](), now: []))
+    }
+
+    /// ログに残す 1 行は、出来事の名前と数だけでできている（文字列の値を渡せない）。
+    @Test func eventLogLineHasOnlyTheEventNameAndNumbers() {
+        #expect(EventLog.line("displays", ["before": 1, "now": 2]) == "displays before=1 now=2")
+        #expect(EventLog.line("wake", [:]) == "wake")
+    }
+
     @Test func pinnedWindowIsNotMovedByTheShortcut() {
         #expect(WindowTracking.move(from: 0, to: 2, isPinned: true) == .notifyPinned(0))
         #expect(WindowTracking.move(from: 0, to: 0, isPinned: true) == .notifyPinned(0))
