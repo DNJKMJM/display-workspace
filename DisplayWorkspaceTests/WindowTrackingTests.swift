@@ -210,6 +210,21 @@ struct WindowTrackingTests {
         #expect(EventLog.line("wake", [:]) == "wake")
     }
 
+    /// 再発防止（2026-12-25）: 画面がロックされてからスリープを解除すると、しまってあったワークスペース 3 の
+    /// ウィンドウが、内蔵のワークスペース 1 に入った。ロックの間はどのアプリのウィンドウも読めず、
+    /// 「一覧に無い = 閉じられた」として記録を全部消していた（ログで、記録が 0 枚になっていた）。
+    /// 解除のあと、新しいウィンドウとして見つけた場所で登録し直され、しまってあったものはメインの画面に出た。
+    @Test func recordsOfUnreadableWindowsAreKept() {
+        // 読めなかっただけなら、記録を残す。
+        #expect(!WindowTracking.forgetsRecord(isAppRunning: true, presence: .unreadable))
+        #expect(!WindowTracking.forgetsRecord(isAppRunning: true, presence: .present))
+        // 無くなったと分かったとき・扱わない状態になったときだけ消す。
+        #expect(WindowTracking.forgetsRecord(isAppRunning: true, presence: .closed))
+        #expect(WindowTracking.forgetsRecord(isAppRunning: true, presence: .away))
+        // アプリが終了していれば、読めなくても消す。
+        #expect(WindowTracking.forgetsRecord(isAppRunning: false, presence: .unreadable))
+    }
+
     @Test func pinnedWindowIsNotMovedByTheShortcut() {
         #expect(WindowTracking.move(from: 0, to: 2, isPinned: true) == .notifyPinned(0))
         #expect(WindowTracking.move(from: 0, to: 0, isPinned: true) == .notifyPinned(0))

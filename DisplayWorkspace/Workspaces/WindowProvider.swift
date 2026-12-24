@@ -130,6 +130,21 @@ enum WindowProvider {
         return role != nil
     }
 
+    /// 一覧に出てこなかったウィンドウが、今どうなっているか（`code` は、読めなかったときの macOS のエラー番号。
+    /// 原因を調べる記録に残す）。
+    static func presence(of window: WindowRef) -> (presence: WindowTracking.Presence, code: Int) {
+        var raw: CFTypeRef?
+        let error = AXUIElementCopyAttributeValue(window.element, kAXRoleAttribute as CFString, &raw)
+        switch error {
+        case .success:
+            return (isMinimized(window) || isFullScreen(window) ? .away : .present, 0)
+        case .invalidUIElement:
+            return (.closed, Int(error.rawValue))
+        default:
+            return (.unreadable, Int(error.rawValue))
+        }
+    }
+
     /// 最後にマウスでドラッグしてからの秒数。
     static func secondsSinceLastDrag() -> TimeInterval {
         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDragged)

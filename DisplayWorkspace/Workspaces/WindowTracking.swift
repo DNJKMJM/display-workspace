@@ -48,6 +48,36 @@ nonisolated enum WindowTracking {
         isMinimized || isFullScreen
     }
 
+    /// 記録してあるウィンドウが、アプリのウィンドウの一覧に出てこなかったときの、そのウィンドウの様子。
+    enum Presence: Equatable {
+        /// 閉じられた（macOS が「もう無い」と答えた）。
+        case closed
+        /// 最小化・全画面表示にされた（その間は扱わない）。
+        case away
+        /// 読めなかった（画面がロックされている・スリープに入るところ、など）。有るのか無いのか分からない。
+        case unreadable
+        /// 読めるのに、一覧に無い・位置を読めない。
+        case present
+    }
+
+    /// 一覧に出てこなかったウィンドウの記録を、消すか。
+    ///
+    /// 消してよいのは、無くなったと分かったとき（アプリが終了した・閉じられた）と、扱わない状態に
+    /// なったとき（最小化・全画面表示）だけ。読めなかっただけのウィンドウの記録を消すと、次に読めたときに
+    /// 「新しいウィンドウ」として、そのとき見つけた画面のワークスペースに入る（しまってあったものは
+    /// 「画面の外に取り残されている」とみなされ、メインの画面のワークスペースに入る）。
+    ///
+    /// - Parameters:
+    ///   - isAppRunning: そのウィンドウのアプリが動いているか。
+    ///   - presence: ウィンドウの様子。
+    static func forgetsRecord(isAppRunning: Bool, presence: Presence) -> Bool {
+        guard isAppRunning else { return true }
+        switch presence {
+        case .closed, .away: return true
+        case .unreadable, .present: return false
+        }
+    }
+
     /// スリープを解除したあと、別の画面にあるウィンドウを、元のワークスペースの画面へ戻すか。
     ///
     /// 解除のあとにマウスでドラッグしていたら、戻さない（利用者が自分で動かしたウィンドウを、元の画面へ

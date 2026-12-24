@@ -151,6 +151,8 @@ final class WorkspaceStore {
     /// 使える画面の顔ぶれが変わった時刻。戻し直しを終えたら nil。
     @ObservationIgnored private var displaysChangedAt: Date?
     @ObservationIgnored private var pendingDisplayPasses: Task<Void, Never>?
+    /// 最後にログへ残した、一覧に出てこなかったウィンドウの数（同じ数を繰り返し残さないため）。
+    @ObservationIgnored private var lastUnlisted: [Int] = [0, 0]
     /// 表示場所（Spaces）が最後に切り替わった時刻。しまってあるウィンドウがあるときだけ入る。
     @ObservationIgnored private var lastSpaceChange: Date?
     @ObservationIgnored private var pendingSpaceChangePasses: Task<Void, Never>?
@@ -415,6 +417,8 @@ final class WorkspaceStore {
         var latest: [WindowRef: Tracked] = [:]
         var returned: [(window: WindowRef, workspace: Int, screen: Screen?)] = []
         var adopted: [[Int]: Int] = [:]
+        var registered = 0
+        var stranded = 0
         for window in WindowProvider.windows() {
             guard let frame = WindowProvider.frame(of: window) else { continue }
             let screen = WindowPlacement.index(ofDisplayContaining: frame, in: bounds).map { all[$0] }
@@ -436,30 +440,52 @@ final class WorkspaceStore {
                         || holdsRecordAfterSpaceChange(isParked: tracked.parked != nil)
                 )
                 if case .adopt(let visible) = found {
-                    adopted[[tracked.workspace, visible, tracked.parked == nil ? 0 : 1], default: 0] += 1
+                    if visible != tracked.workspace {
+                        adopted[[tracked.workspace, visible, tracked.parked == nil ? 0 : 1], default: 0] += 1
+                    }
                     tracked.workspace = visible
                     tracked.parked = nil
                 }
                 latest[window] = tracked
             } else if let screen, let visible = layout.visible[screen.id] {
                 latest[window] = Tracked(workspace: visible)
+                registered += 1
             } else if screen == nil, let visible = layout.visible[fallback.id] {
                 // 画面の外に取り残されている。
+                stranded += 1
                 WindowProvider.setFrame(WindowPlacement.place(frame, from: nil, into: fallback.bounds), of: window)
                 latest[window] = Tracked(workspace: visible)
             }
         }
-        // アプリが固まっていて読めなかっただけのウィンドウは、記録を残す（消すと、しまってあるウィンドウが
-        // 次に読めたときに「画面の外に取り残されている」とみなされ、メインの画面に出てしまう）。
+        // 一覧に出てこなかったウィンドウの記録は、無くなった（アプリが終了した・閉じられた）か、最小化・
+        // 全画面表示にされたと分かったときだけ消す。読めなかっただけ（アプリが固まっている・画面がロック
+        // されている）なら残す。消すと、次に読めたときに新しいウィンドウとして扱われ、しまってあった
+        // ウィンドウは「画面の外に取り残されている」とみなされて、メインの画面のワークスペースに入る。
+        var running: [pid_t: Bool] = [:]
         var responding: [pid_t: Bool] = [:]
+        var forgotten = 0
+        var kept = 0
+        var keptCode = 0
         for (window, tracked) in windows where latest[window] == nil {
             let pid = window.pid
-            if responding[pid] == nil {
+            if running[pid] == nil {
                 let isRunning = NSRunningApplication(processIdentifier: pid).map { !$0.isTerminated } ?? false
+                running[pid] = isRunning
                 responding[pid] = !isRunning || WindowProvider.isResponding(pid: pid)
             }
             if responding[pid] == false {
                 latest[window] = tracked
+                kept += 1
+                continue
+            }
+            let isRunning = running[pid] ?? false
+            let found = isRunning ? WindowProvider.presence(of: window) : (.closed, 0)
+            if WindowTracking.forgetsRecord(isAppRunning: isRunning, presence: found.presence) {
+                forgotten += 1
+            } else {
+                latest[window] = tracked
+                kept += 1
+                keptCode = found.code
             }
         }
         // 固定したウィンドウが最小化・全画面表示にされた。記録は消えるので、固定先だけ覚えておく。
@@ -470,6 +496,15 @@ final class WorkspaceStore {
             if remembers { pinnedAway[window] = tracked.workspace }
         }
         windows = latest
+        if registered > 0 || stranded > 0 {
+            EventLog.note("registered", ["windows": registered, "stranded": stranded, "displays": all.count])
+        }
+        if [forgotten, kept] != lastUnlisted {
+            lastUnlisted = [forgotten, kept]
+            if forgotten > 0 || kept > 0 {
+                EventLog.note("unlisted", ["forgotten": forgotten, "kept": kept, "code": keptCode])
+            }
+        }
         for (key, count) in adopted {
             EventLog.note("adopt", [
                 "from": key[0] + 1, "to": key[1] + 1, "wasParked": key[2], "windows": count, "displays": all.count,
