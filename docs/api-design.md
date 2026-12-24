@@ -76,7 +76,7 @@ DisplayWorkspace は HTTP の API を持たず、通信もしない。このフ�
 
 ### 使っている macOS の API（非公開）
 
-どれも起動後に名前で探して呼ぶ（`dlopen` / `dlsym`）。見つからない macOS では「使えない」として扱う。
+明るさ・DDC・Night Shift は、起動後に名前で探して呼ぶ（`dlopen` / `dlsym`）。見つからない macOS では「使えない」として扱う。画面のロックは、公開の関数と知らせの仕組みを、文書に無い名前で使う（`PrivateAPI.SessionLock`）。
 
 | 関数 | 所属 | 用途 | 動作を確かめた macOS |
 |---|---|---|---|
@@ -86,6 +86,8 @@ DisplayWorkspace は HTTP の API を持たず、通信もしない。このフ�
 | `IOAVServiceCreateWithService(CFAllocator?, io_service_t) -> IOAVService` | IOKit.framework（公開フレームワークの中の非公開関数） | 外付けモニターへの出口（IORegistry の `DCPAVServiceProxy` のうち `Location` が `External` のもの）を開く | 26.7（開けることまで） |
 | `IOAVServiceWriteI2C(service, 0x37, 0x51, バイト列, 長さ) -> IOReturn` | 同上 | DDC/CI の命令を送る | 26.7（届かない接続で失敗が返ることまで。届く接続では未確認） |
 | `IOAVServiceReadI2C(service, 0x37, 0x51, バッファ, 長さ) -> IOReturn` | 同上 | DDC/CI の返事を読む | 同上 |
+| `CGSessionCopyCurrentDictionary()` の `CGSSessionScreenIsLocked` キー | CoreGraphics.framework（公開の関数の、文書に無いキー） | 画面がロックされているか。キーが無ければ「ロックされていない」として扱う | 26.7（ロックしていないときにキーが無いことまで。ロック中は実機で未確認） |
+| `com.apple.screenIsLocked` / `com.apple.screenIsUnlocked`（`DistributedNotificationCenter`） | loginwindow が出す知らせ（文書に無い名前） | ロックされた・解除された。解除のあと、ウィンドウを元のワークスペースへ戻し直す | 26.7（実機で未確認） |
 | `+[CBBlueLightClient supportsBlueLightReduction] -> BOOL` | CoreBrightness.framework（非公開） | この Mac が Night Shift に対応しているか | 26.7 |
 | `-[CBBlueLightClient getBlueLightStatus:] -> BOOL` | 同上 | 今の状態を構造体に書き込む。先頭から 2 バイト目が「オンかどうか」 | 26.7 |
 | `-[CBBlueLightClient getStrength:] -> BOOL` | 同上 | 今の強さ（0〜1） | 26.7 |
