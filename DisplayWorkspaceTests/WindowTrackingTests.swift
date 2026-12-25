@@ -216,13 +216,25 @@ struct WindowTrackingTests {
     /// 解除のあと、新しいウィンドウとして見つけた場所で登録し直され、しまってあったものはメインの画面に出た。
     @Test func recordsOfUnreadableWindowsAreKept() {
         // 読めなかっただけなら、記録を残す。
-        #expect(!WindowTracking.forgetsRecord(isAppRunning: true, presence: .unreadable))
-        #expect(!WindowTracking.forgetsRecord(isAppRunning: true, presence: .present))
+        #expect(!WindowTracking.forgetsRecord(isAppRunning: true, presence: .unreadable, isHolding: false))
+        #expect(!WindowTracking.forgetsRecord(isAppRunning: true, presence: .present, isHolding: false))
         // 無くなったと分かったとき・扱わない状態になったときだけ消す。
-        #expect(WindowTracking.forgetsRecord(isAppRunning: true, presence: .closed))
-        #expect(WindowTracking.forgetsRecord(isAppRunning: true, presence: .away))
+        #expect(WindowTracking.forgetsRecord(isAppRunning: true, presence: .closed, isHolding: false))
+        #expect(WindowTracking.forgetsRecord(isAppRunning: true, presence: .away, isHolding: false))
         // アプリが終了していれば、読めなくても消す。
-        #expect(WindowTracking.forgetsRecord(isAppRunning: false, presence: .unreadable))
+        #expect(WindowTracking.forgetsRecord(isAppRunning: false, presence: .unreadable, isHolding: false))
+    }
+
+    /// 再発防止（2026-12-25 の 2 回目）: 上の直しのあとも、ふたを閉じてスリープさせると、記録が 3 枚とも
+    /// 消えた（ログの `unlisted forgotten=3`）。スリープに入った直後の調べ直しで、動いているアプリの
+    /// ウィンドウが「閉じられた」か「最小化・全画面」と読めていた。解除のあと、2 と 3 のウィンドウが
+    /// 全部、内蔵の 1 に登録し直された。ロックの間とスリープの前後は、macOS の答えを信じない。
+    @Test func recordsAreNotForgottenWhileLockedOrAroundSleep() {
+        for presence in [WindowTracking.Presence.closed, .away, .unreadable, .present] {
+            #expect(!WindowTracking.forgetsRecord(isAppRunning: true, presence: presence, isHolding: true))
+        }
+        // アプリが終了したときだけは、この間でも消す。
+        #expect(WindowTracking.forgetsRecord(isAppRunning: false, presence: .closed, isHolding: true))
     }
 
     @Test func pinnedWindowIsNotMovedByTheShortcut() {

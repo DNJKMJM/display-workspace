@@ -67,11 +67,17 @@ nonisolated enum WindowTracking {
     /// 「新しいウィンドウ」として、そのとき見つけた画面のワークスペースに入る（しまってあったものは
     /// 「画面の外に取り残されている」とみなされ、メインの画面のワークスペースに入る）。
     ///
+    /// 画面がロックされている間と、スリープの前後・画面の顔ぶれが変わった直後は、macOS の答えを信じない
+    /// （ロックの間、動いているアプリのウィンドウが「もう無い」と返ることがある）。アプリが終了したとき
+    /// だけ消す。
+    ///
     /// - Parameters:
     ///   - isAppRunning: そのウィンドウのアプリが動いているか。
     ///   - presence: ウィンドウの様子。
-    static func forgetsRecord(isAppRunning: Bool, presence: Presence) -> Bool {
+    ///   - isHolding: 画面がロックされている・スリープの前後・画面の顔ぶれが変わった直後か。
+    static func forgetsRecord(isAppRunning: Bool, presence: Presence, isHolding: Bool) -> Bool {
         guard isAppRunning else { return true }
+        guard !isHolding else { return false }
         switch presence {
         case .closed, .away: return true
         case .unreadable, .present: return false

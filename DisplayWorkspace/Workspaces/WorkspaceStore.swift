@@ -137,6 +137,9 @@ final class WorkspaceStore {
     /// スリープを解除した時刻。戻し終えたら nil。
     @ObservationIgnored private var wokeAt: Date?
     @ObservationIgnored private var sleepObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var lockObservers: [NSObjectProtocol] = []
+    /// スリープに入る知らせを受けて、最後の調べ直しをしている間（一覧に無いウィンドウの記録を消さない）。
+    @ObservationIgnored private var isEnteringSleep = false
     /// スリープを解除してから、ウィンドウを元のワークスペースへ戻し直す間隔（合わせて 10 秒）。
     /// macOS がウィンドウを引き戻すのが解除の少しあとになることがあるので、何度か繰り返す。
     private static let wakePasses: [Duration] = [.milliseconds(500), .milliseconds(1500), .seconds(3), .seconds(5)]
@@ -229,6 +232,18 @@ final class WorkspaceStore {
                 MainActor.assumeIsolated { self?.systemDidWake(screensOnly: screensOnly) }
             })
         }
+        // 画面がロックされた・解除された。解除のあとは、スリープの解除と同じように戻し直す。
+        let distributed = DistributedNotificationCenter.default()
+        lockObservers.append(distributed.addObserver(
+            forName: PrivateAPI.SessionLock.didLock, object: nil, queue: .main
+        ) { _ in
+            EventLog.note("lock")
+        })
+        lockObservers.append(distributed.addObserver(
+            forName: PrivateAPI.SessionLock.didUnlock, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.screenDidUnlock() }
+        })
         // ウィンドウを全画面表示にした・戻した、Mission Control で表示場所を替えた。
         sleepObservers.append(center.addObserver(
             forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
@@ -464,8 +479,10 @@ final class WorkspaceStore {
         var running: [pid_t: Bool] = [:]
         var responding: [pid_t: Bool] = [:]
         var forgotten = 0
+        var forgottenAway = 0
         var kept = 0
         var keptCode = 0
+        let isHolding = isSettling || isEnteringSleep
         for (window, tracked) in windows where latest[window] == nil {
             let pid = window.pid
             if running[pid] == nil {
@@ -480,8 +497,9 @@ final class WorkspaceStore {
             }
             let isRunning = running[pid] ?? false
             let found = isRunning ? WindowProvider.presence(of: window) : (.closed, 0)
-            if WindowTracking.forgetsRecord(isAppRunning: isRunning, presence: found.presence) {
+            if WindowTracking.forgetsRecord(isAppRunning: isRunning, presence: found.presence, isHolding: isHolding) {
                 forgotten += 1
+                if isRunning, found.presence == .away { forgottenAway += 1 }
             } else {
                 latest[window] = tracked
                 kept += 1
@@ -502,7 +520,10 @@ final class WorkspaceStore {
         if [forgotten, kept] != lastUnlisted {
             lastUnlisted = [forgotten, kept]
             if forgotten > 0 || kept > 0 {
-                EventLog.note("unlisted", ["forgotten": forgotten, "kept": kept, "code": keptCode])
+                EventLog.note("unlisted", [
+                    "forgotten": forgotten, "away": forgottenAway, "kept": kept, "code": keptCode,
+                    "holding": isHolding ? 1 : 0,
+                ])
             }
         }
         for (key, count) in adopted {
@@ -633,6 +654,23 @@ final class WorkspaceStore {
         sync()
         logRecords("displays-applied")
         guard changed else { return }
+        startSettlePasses()
+    }
+
+    /// 画面のロックが解除された。
+    ///
+    /// ロックの間は、ウィンドウを読めないので、macOS が動かしたウィンドウを戻せていない。解除のあと
+    /// 10 秒の間は、見つけた場所で記録し直さずに、元のワークスペースへ戻し直す（画面の顔ぶれが
+    /// 変わったときと同じ扱い）。
+    private func screenDidUnlock() {
+        guard isTrusted else { return }
+        EventLog.note("unlock", ["displays": usableDisplays().count])
+        displaysChangedAt = Date()
+        startSettlePasses()
+    }
+
+    /// 0.5・2・5・10 秒後に、ウィンドウを元のワークスペースへ戻し直す。終えたら、いつもの調べ直しに戻る。
+    private func startSettlePasses() {
         pendingDisplayPasses?.cancel()
         pendingDisplayPasses = Task { [weak self] in
             for delay in Self.wakePasses {
@@ -1084,8 +1122,9 @@ final class WorkspaceStore {
 
     // MARK: - スリープ
 
-    /// スリープの前後か、解除の直後か。
+    /// スリープの前後か、解除の直後か、画面がロックされているか（見つけた場所でウィンドウを記録し直さない間）。
     private var isSettling: Bool {
+        if PrivateAPI.SessionLock.isLocked { return true }
         if let settlingUntil, Date() < settlingUntil { return true }
         return WindowTracking.holdsRecordAfterDisplayChange(
             secondsSinceDisplayChange: displaysChangedAt.map { Date().timeIntervalSince($0) }
@@ -1113,7 +1152,9 @@ final class WorkspaceStore {
             if !recordsFirst {
                 settlingUntil = .distantFuture
             }
+            isEnteringSleep = true
             sync()
+            isEnteringSleep = false
             framesBeforeSleep = [:]
             for (window, tracked) in windows where tracked.parked == nil {
                 framesBeforeSleep[window] = WindowProvider.frame(of: window)
